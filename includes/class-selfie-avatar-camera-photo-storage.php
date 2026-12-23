@@ -2,7 +2,7 @@
 /**
  * 撮影画像の保存・検証・削除およびユーザーメタ管理クラス。
  *
- * @package Fas_Toyama_Selfie_Avatar_Camera
+ * @package Selfie_Avatar_Camera
  * @since   1.0.0
  */
 
@@ -15,7 +15,7 @@ if ( ! defined( 'ABSPATH' ) ) {
  *
  * @since 1.0.0
  */
-class Fas_Toyama_Photo_Storage {
+class Selfie_Avatar_Camera_Photo_Storage {
 
 	/**
 	 * 写真ファイル名を保存するユーザーメタキー。
@@ -23,7 +23,7 @@ class Fas_Toyama_Photo_Storage {
 	 * @since 1.0.0
 	 * @var string
 	 */
-	public const META_KEY_FILE = 'fas_toyama_selfie_avatar_file';
+	public const META_KEY_FILE = 'selfie_avatar_camera_file';
 
 	/**
 	 * アップロードディレクトリ配下の専用サブディレクトリ名。
@@ -31,7 +31,7 @@ class Fas_Toyama_Photo_Storage {
 	 * @since 1.0.0
 	 * @var string
 	 */
-	public const UPLOAD_SUBDIR = 'fas-toyama-selfie-avatar-camera';
+	public const UPLOAD_SUBDIR = 'selfie-avatar-camera';
 
 	/**
 	 * 保存する正方形画像の1辺のピクセル数。
@@ -81,8 +81,8 @@ class Fas_Toyama_Photo_Storage {
 
 		if ( ! empty( $upload_dir['error'] ) ) {
 			return new WP_Error(
-				'fas_toyama_upload_dir_error',
-				__( '画像保存先ディレクトリの取得に失敗しました。', 'fas-toyama-selfie-avatar-camera' )
+				'selfie_avatar_camera_upload_dir_error',
+				__( '画像保存先ディレクトリの取得に失敗しました。', 'selfie-avatar-camera' )
 			);
 		}
 
@@ -244,8 +244,8 @@ class Fas_Toyama_Photo_Storage {
 	public function save_captured_photo( int $user_id, array $file ): string|WP_Error {
 		if ( $user_id <= 0 ) {
 			return new WP_Error(
-				'fas_toyama_invalid_user',
-				__( '対象ユーザーが不正です。', 'fas-toyama-selfie-avatar-camera' )
+				'selfie_avatar_camera_invalid_user',
+				__( '対象ユーザーが不正です。', 'selfie-avatar-camera' )
 			);
 		}
 
@@ -255,15 +255,15 @@ class Fas_Toyama_Photo_Storage {
 
 		if ( UPLOAD_ERR_OK !== $upload_error || '' === $tmp_name || ! is_uploaded_file( $tmp_name ) ) {
 			return new WP_Error(
-				'fas_toyama_invalid_capture',
-				__( '撮影した画像データを受け取れませんでした。もう一度撮影してください。', 'fas-toyama-selfie-avatar-camera' )
+				'selfie_avatar_camera_invalid_capture',
+				__( '撮影した画像データを受け取れませんでした。もう一度撮影してください。', 'selfie-avatar-camera' )
 			);
 		}
 
 		if ( $file_size <= 0 || $file_size > self::MAX_FILE_SIZE ) {
 			return new WP_Error(
-				'fas_toyama_invalid_size',
-				__( '撮影画像のサイズが上限（2MB）を超えているか不正です。', 'fas-toyama-selfie-avatar-camera' )
+				'selfie_avatar_camera_invalid_size',
+				__( '撮影画像のサイズが上限（2MB）を超えているか不正です。', 'selfie-avatar-camera' )
 			);
 		}
 
@@ -271,8 +271,8 @@ class Fas_Toyama_Photo_Storage {
 
 		if ( ! is_string( $detected_mime ) || ! in_array( $detected_mime, self::ALLOWED_MIME_TYPES, true ) ) {
 			return new WP_Error(
-				'fas_toyama_invalid_mime',
-				__( '有効な画像データではありません。', 'fas-toyama-selfie-avatar-camera' )
+				'selfie_avatar_camera_invalid_mime',
+				__( '有効な画像データではありません。', 'selfie-avatar-camera' )
 			);
 		}
 
@@ -291,8 +291,8 @@ class Fas_Toyama_Photo_Storage {
 
 		if ( is_wp_error( $editor ) ) {
 			return new WP_Error(
-				'fas_toyama_image_editor_error',
-				__( 'サーバー側で画像を処理できませんでした。', 'fas-toyama-selfie-avatar-camera' )
+				'selfie_avatar_camera_image_editor_error',
+				__( 'サーバー側で画像を処理できませんでした。', 'selfie-avatar-camera' )
 			);
 		}
 
@@ -300,8 +300,8 @@ class Fas_Toyama_Photo_Storage {
 
 		if ( empty( $dimensions['width'] ) || empty( $dimensions['height'] ) ) {
 			return new WP_Error(
-				'fas_toyama_image_dimensions_error',
-				__( '画像サイズを読み取れませんでした。', 'fas-toyama-selfie-avatar-camera' )
+				'selfie_avatar_camera_image_dimensions_error',
+				__( '画像サイズを読み取れませんでした。', 'selfie-avatar-camera' )
 			);
 		}
 
@@ -316,8 +316,8 @@ class Fas_Toyama_Photo_Storage {
 
 			if ( is_wp_error( $crop_result ) ) {
 				return new WP_Error(
-					'fas_toyama_crop_error',
-					__( '画像の正方形トリミングに失敗しました。', 'fas-toyama-selfie-avatar-camera' )
+					'selfie_avatar_camera_crop_error',
+					__( '画像の正方形トリミングに失敗しました。', 'selfie-avatar-camera' )
 				);
 			}
 		}
@@ -327,8 +327,8 @@ class Fas_Toyama_Photo_Storage {
 
 			if ( is_wp_error( $resize_result ) ) {
 				return new WP_Error(
-					'fas_toyama_resize_error',
-					__( '画像のリサイズに失敗しました。', 'fas-toyama-selfie-avatar-camera' )
+					'selfie_avatar_camera_resize_error',
+					__( '画像のリサイズに失敗しました。', 'selfie-avatar-camera' )
 				);
 			}
 		}
@@ -353,8 +353,8 @@ class Fas_Toyama_Photo_Storage {
 
 		if ( is_wp_error( $saved ) || empty( $saved['path'] ) || ! is_file( $saved['path'] ) ) {
 			return new WP_Error(
-				'fas_toyama_save_error',
-				__( '撮影した写真の保存に失敗しました。', 'fas-toyama-selfie-avatar-camera' )
+				'selfie_avatar_camera_save_error',
+				__( '撮影した写真の保存に失敗しました。', 'selfie-avatar-camera' )
 			);
 		}
 
@@ -364,8 +364,8 @@ class Fas_Toyama_Photo_Storage {
 			wp_delete_file( (string) $saved['path'] );
 
 			return new WP_Error(
-				'fas_toyama_filename_error',
-				__( '保存ファイル名の検証に失敗しました。', 'fas-toyama-selfie-avatar-camera' )
+				'selfie_avatar_camera_filename_error',
+				__( '保存ファイル名の検証に失敗しました。', 'selfie-avatar-camera' )
 			);
 		}
 
@@ -381,8 +381,8 @@ class Fas_Toyama_Photo_Storage {
 
 		if ( '' === $photo_url ) {
 			return new WP_Error(
-				'fas_toyama_url_error',
-				__( '保存した写真のURL生成に失敗しました。', 'fas-toyama-selfie-avatar-camera' )
+				'selfie_avatar_camera_url_error',
+				__( '保存した写真のURL生成に失敗しました。', 'selfie-avatar-camera' )
 			);
 		}
 
@@ -429,8 +429,8 @@ class Fas_Toyama_Photo_Storage {
 
 		if ( ! is_dir( $storage_dir ) && ! wp_mkdir_p( $storage_dir ) ) {
 			return new WP_Error(
-				'fas_toyama_mkdir_error',
-				__( '写真保存用ディレクトリの作成に失敗しました。', 'fas-toyama-selfie-avatar-camera' )
+				'selfie_avatar_camera_mkdir_error',
+				__( '写真保存用ディレクトリの作成に失敗しました。', 'selfie-avatar-camera' )
 			);
 		}
 

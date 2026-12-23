@@ -1,7 +1,7 @@
 ( function () {
 	'use strict';
 
-	const config = window.fasToyamaSelfieAvatarCamera;
+	const config = window.selfieAvatarCamera;
 
 	if ( ! config ) {
 		return;
@@ -48,9 +48,9 @@
 	/* =========================================================================
 	 * クリック時の写真拡大モーダル（ユーザー一覧・プロフィール画面共通）
 	 * ========================================================================= */
-	const zoomDialog = document.getElementById( 'fas-toyama-photo-zoom' );
-	const zoomImage = document.getElementById( 'fas-toyama-photo-zoom-image' );
-	const zoomTitle = document.getElementById( 'fas-toyama-photo-zoom-title' );
+	const zoomDialog = document.getElementById( 'selfie-avatar-camera-photo-zoom' );
+	const zoomImage = document.getElementById( 'selfie-avatar-camera-photo-zoom-image' );
+	const zoomTitle = document.getElementById( 'selfie-avatar-camera-photo-zoom-title' );
 	const defaultZoomTitle = zoomTitle ? zoomTitle.textContent.trim() : '';
 
 	/**
@@ -154,7 +154,7 @@
 			return;
 		}
 
-		const cameraDialogEl = document.getElementById( 'fas-toyama-camera-dialog' );
+		const cameraDialogEl = document.getElementById( 'selfie-avatar-camera-camera-dialog' );
 
 		if ( cameraDialogEl && cameraDialogEl.open ) {
 			return;
@@ -190,7 +190,7 @@
 			const target = event.target;
 
 			if ( target instanceof Element ) {
-				const closeTrigger = target.closest( '[data-fas-toyama-zoom-close]' );
+				const closeTrigger = target.closest( '[data-selfie-avatar-camera-zoom-close]' );
 
 				if ( closeTrigger && zoomDialog.contains( closeTrigger ) ) {
 					event.preventDefault();
@@ -212,19 +212,19 @@
 	/* =========================================================================
 	 * カメラ撮影モーダル・リアルタイムフレーム＆メガネ合成
 	 * ========================================================================= */
-	const dialog = document.getElementById( 'fas-toyama-camera-dialog' );
-	const stageEl = dialog ? dialog.querySelector( '.fas-toyama-camera-stage' ) : null;
-	const videoEl = document.getElementById( 'fas-toyama-camera-video' );
-	const overlayEl = document.getElementById( 'fas-toyama-camera-overlay' );
-	const previewEl = document.getElementById( 'fas-toyama-camera-preview' );
-	const canvasEl = document.getElementById( 'fas-toyama-camera-canvas' );
-	const statusEl = document.getElementById( 'fas-toyama-camera-status' );
-	const pageStatusEl = document.getElementById( 'fas-toyama-page-status' );
-	const framePicker = document.getElementById( 'fas-toyama-frame-picker' );
-	const captureBtn = document.getElementById( 'fas-toyama-capture-button' );
-	const saveBtn = document.getElementById( 'fas-toyama-save-button' );
-	const retakeBtn = document.getElementById( 'fas-toyama-retake-button' );
-	const deleteBtn = document.getElementById( 'fas-toyama-delete-button' );
+	const dialog = document.getElementById( 'selfie-avatar-camera-camera-dialog' );
+	const stageEl = dialog ? dialog.querySelector( '.selfie-avatar-camera-camera-stage' ) : null;
+	const videoEl = document.getElementById( 'selfie-avatar-camera-camera-video' );
+	const overlayEl = document.getElementById( 'selfie-avatar-camera-camera-overlay' );
+	const previewEl = document.getElementById( 'selfie-avatar-camera-camera-preview' );
+	const canvasEl = document.getElementById( 'selfie-avatar-camera-camera-canvas' );
+	const statusEl = document.getElementById( 'selfie-avatar-camera-camera-status' );
+	const pageStatusEl = document.getElementById( 'selfie-avatar-camera-page-status' );
+	const framePicker = document.getElementById( 'selfie-avatar-camera-frame-picker' );
+	const captureBtn = document.getElementById( 'selfie-avatar-camera-capture-button' );
+	const saveBtn = document.getElementById( 'selfie-avatar-camera-save-button' );
+	const retakeBtn = document.getElementById( 'selfie-avatar-camera-retake-button' );
+	const deleteBtn = document.getElementById( 'selfie-avatar-camera-delete-button' );
 
 	if (
 		! dialog ||
@@ -757,7 +757,7 @@
 			deleteBtn.disabled = busy;
 		}
 
-		document.querySelectorAll( '[data-fas-toyama-reset-photo]' ).forEach( function ( button ) {
+		document.querySelectorAll( '[data-selfie-avatar-camera-reset-photo]' ).forEach( function ( button ) {
 			button.disabled = busy;
 			button.setAttribute( 'aria-busy', busy ? 'true' : 'false' );
 		} );
@@ -1035,7 +1035,7 @@
 			deleteBtn.hidden = ! hasPhoto;
 		}
 
-		document.querySelectorAll( '.fas-toyama-reset-photo-button' ).forEach( function ( button ) {
+		document.querySelectorAll( '.selfie-avatar-camera-reset-photo-button' ).forEach( function ( button ) {
 			button.hidden = ! hasPhoto;
 		} );
 
@@ -1075,11 +1075,11 @@
 			} );
 		}
 
-		document.querySelectorAll( '.fas-toyama-open-camera-button' ).forEach( function ( button ) {
+		document.querySelectorAll( '.selfie-avatar-camera-open-camera-button' ).forEach( function ( button ) {
 			button.textContent = hasPhoto ? ( i18n.toolbarRetake || '' ) : ( i18n.toolbarTake || '' );
 		} );
 
-		document.querySelectorAll( '.fas-toyama-row-camera-button' ).forEach( function ( button ) {
+		document.querySelectorAll( '.selfie-avatar-camera-row-camera-button' ).forEach( function ( button ) {
 			button.textContent = hasPhoto ? ( i18n.rowRetake || '' ) : ( i18n.rowTake || '' );
 		} );
 	}
@@ -1210,7 +1210,7 @@
 		framePicker.addEventListener( 'change', function ( event ) {
 			const target = event.target;
 
-			if ( ! ( target instanceof HTMLInputElement ) || 'fas_toyama_frame' !== target.name ) {
+			if ( ! ( target instanceof HTMLInputElement ) || 'selfie_avatar_camera_frame' !== target.name ) {
 				return;
 			}
 
@@ -1236,7 +1236,7 @@
 			return;
 		}
 
-		const openTrigger = target.closest( '[data-fas-toyama-open-camera]' );
+		const openTrigger = target.closest( '[data-selfie-avatar-camera-open-camera]' );
 
 		if ( openTrigger ) {
 			event.preventDefault();
@@ -1244,7 +1244,7 @@
 			return;
 		}
 
-		const resetTrigger = target.closest( '[data-fas-toyama-reset-photo]' );
+		const resetTrigger = target.closest( '[data-selfie-avatar-camera-reset-photo]' );
 
 		if ( resetTrigger ) {
 			event.preventDefault();
@@ -1252,7 +1252,7 @@
 			return;
 		}
 
-		const closeTrigger = target.closest( '[data-fas-toyama-close]' );
+		const closeTrigger = target.closest( '[data-selfie-avatar-camera-close]' );
 
 		if ( closeTrigger && dialog.contains( closeTrigger ) ) {
 			event.preventDefault();

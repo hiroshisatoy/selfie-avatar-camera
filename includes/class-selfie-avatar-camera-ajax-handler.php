@@ -2,7 +2,7 @@
 /**
  * 撮影写真の保存・削除用AJAXハンドラクラス。
  *
- * @package Fas_Toyama_Selfie_Avatar_Camera
+ * @package Selfie_Avatar_Camera
  * @since   1.0.0
  */
 
@@ -15,7 +15,7 @@ if ( ! defined( 'ABSPATH' ) ) {
  *
  * @since 1.0.0
  */
-class Fas_Toyama_Ajax_Handler {
+class Selfie_Avatar_Camera_Ajax_Handler {
 
 	/**
 	 * Nonceアクション名。
@@ -23,7 +23,7 @@ class Fas_Toyama_Ajax_Handler {
 	 * @since 1.0.0
 	 * @var string
 	 */
-	public const NONCE_ACTION = 'fas_toyama_selfie_avatar_camera';
+	public const NONCE_ACTION = 'selfie_avatar_camera';
 
 	/**
 	 * 写真保存用AJAXアクション名。
@@ -31,7 +31,7 @@ class Fas_Toyama_Ajax_Handler {
 	 * @since 1.0.0
 	 * @var string
 	 */
-	public const ACTION_SAVE = 'fas_toyama_save_selfie_avatar';
+	public const ACTION_SAVE = 'selfie_avatar_camera_save';
 
 	/**
 	 * 写真削除用AJAXアクション名。
@@ -39,24 +39,24 @@ class Fas_Toyama_Ajax_Handler {
 	 * @since 1.0.0
 	 * @var string
 	 */
-	public const ACTION_DELETE = 'fas_toyama_delete_selfie_avatar';
+	public const ACTION_DELETE = 'selfie_avatar_camera_delete';
 
 	/**
 	 * ストレージ管理インスタンス。
 	 *
 	 * @since 1.0.0
-	 * @var Fas_Toyama_Photo_Storage
+	 * @var Selfie_Avatar_Camera_Photo_Storage
 	 */
-	private Fas_Toyama_Photo_Storage $storage;
+	private Selfie_Avatar_Camera_Photo_Storage $storage;
 
 	/**
 	 * コンストラクタ。
 	 *
 	 * @since 1.0.0
 	 *
-	 * @param Fas_Toyama_Photo_Storage $storage ストレージ管理インスタンス。
+	 * @param Selfie_Avatar_Camera_Photo_Storage $storage ストレージ管理インスタンス。
 	 */
-	public function __construct( Fas_Toyama_Photo_Storage $storage ) {
+	public function __construct( Selfie_Avatar_Camera_Photo_Storage $storage ) {
 		$this->storage = $storage;
 	}
 
@@ -85,7 +85,7 @@ class Fas_Toyama_Ajax_Handler {
 		if ( ! $this->current_user_can_manage_own_photo() ) {
 			wp_send_json_error(
 				array(
-					'message' => __( 'この操作を行う権限がありません。', 'fas-toyama-selfie-avatar-camera' ),
+					'message' => __( 'この操作を行う権限がありません。', 'selfie-avatar-camera' ),
 				),
 				403
 			);
@@ -94,7 +94,7 @@ class Fas_Toyama_Ajax_Handler {
 		if ( empty( $_FILES['photo'] ) || ! is_array( $_FILES['photo'] ) ) {
 			wp_send_json_error(
 				array(
-					'message' => __( '撮影した写真データが見つかりませんでした。', 'fas-toyama-selfie-avatar-camera' ),
+					'message' => __( '撮影した写真データが見つかりませんでした。', 'selfie-avatar-camera' ),
 				),
 				400
 			);
@@ -123,7 +123,7 @@ class Fas_Toyama_Ajax_Handler {
 			array(
 				'avatarUrl' => esc_url_raw( $result ),
 				'hasPhoto'  => true,
-				'message'   => __( '写真を保存し、アイコンを更新しました。', 'fas-toyama-selfie-avatar-camera' ),
+				'message'   => __( '写真を保存し、アイコンを更新しました。', 'selfie-avatar-camera' ),
 			)
 		);
 	}
@@ -141,7 +141,7 @@ class Fas_Toyama_Ajax_Handler {
 		if ( ! $this->current_user_can_manage_own_photo() ) {
 			wp_send_json_error(
 				array(
-					'message' => __( 'この操作を行う権限がありません。', 'fas-toyama-selfie-avatar-camera' ),
+					'message' => __( 'この操作を行う権限がありません。', 'selfie-avatar-camera' ),
 				),
 				403
 			);
@@ -162,7 +162,7 @@ class Fas_Toyama_Ajax_Handler {
 			array(
 				'avatarUrl' => is_string( $default_avatar_url ) ? esc_url_raw( $default_avatar_url ) : '',
 				'hasPhoto'  => false,
-				'message'   => __( '写真をリセットし、元のアイコンに戻しました。', 'fas-toyama-selfie-avatar-camera' ),
+				'message'   => __( '写真をリセットし、元のアイコンに戻しました。', 'selfie-avatar-camera' ),
 			)
 		);
 	}

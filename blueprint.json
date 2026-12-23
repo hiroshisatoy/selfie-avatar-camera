@@ -22,14 +22,14 @@
 			"step": "installPlugin",
 			"pluginData": {
 				"resource": "git:directory",
-				"url": "https://github.com/hiroshisatoy/fas-toyama-selfie-avatar-camera",
+				"url": "https://github.com/hiroshisatoy/selfie-avatar-camera",
 				"ref": "main",
 				"refType": "branch",
 				"path": "/"
 			},
 			"options": {
 				"activate": true,
-				"targetFolderName": "fas-toyama-selfie-avatar-camera"
+				"targetFolderName": "selfie-avatar-camera"
 			}
 		},
 		{

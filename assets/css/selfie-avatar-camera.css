@@ -1,10 +1,10 @@
-.fas-toyama-toolbar-actions {
+.selfie-avatar-camera-toolbar-actions {
 	display: flex;
 	align-items: center;
 	gap: 8px;
 }
 
-.fas-toyama-profile-controls {
+.selfie-avatar-camera-profile-controls {
 	display: flex;
 	flex-wrap: wrap;
 	align-items: center;
@@ -12,21 +12,21 @@
 	margin: 8px 0 6px;
 }
 
-.fas-toyama-page-status:empty {
+.selfie-avatar-camera-page-status:empty {
 	display: none;
 }
 
-.fas-toyama-page-status {
+.selfie-avatar-camera-page-status {
 	color: #1d2327;
 	font-size: 13px;
 	font-weight: 500;
 }
 
-.fas-toyama-row-camera-button {
+.selfie-avatar-camera-row-camera-button {
 	vertical-align: baseline;
 }
 
-.fas-toyama-reset-photo-button[hidden] {
+.selfie-avatar-camera-reset-photo-button[hidden] {
 	display: none !important;
 }
 
@@ -36,7 +36,7 @@
 }
 
 /* クリック拡大モーダル */
-dialog.fas-toyama-photo-zoom {
+dialog.selfie-avatar-camera-photo-zoom {
 	max-inline-size: min(92vw, 360px);
 	inline-size: 100%;
 	padding: 0;
@@ -47,22 +47,22 @@ dialog.fas-toyama-photo-zoom {
 	box-shadow: 0 12px 32px rgba(0, 0, 0, 0.25);
 }
 
-dialog.fas-toyama-photo-zoom:modal {
+dialog.selfie-avatar-camera-photo-zoom:modal {
 	overscroll-behavior: contain;
 }
 
-dialog.fas-toyama-photo-zoom::backdrop {
+dialog.selfie-avatar-camera-photo-zoom::backdrop {
 	overflow: hidden;
 	overscroll-behavior: contain;
 	background-color: rgba(0, 0, 0, 0.55);
 }
 
-.fas-toyama-photo-zoom__inner {
+.selfie-avatar-camera-photo-zoom__inner {
 	display: flex;
 	flex-direction: column;
 }
 
-.fas-toyama-photo-zoom__header {
+.selfie-avatar-camera-photo-zoom__header {
 	display: flex;
 	align-items: center;
 	justify-content: space-between;
@@ -71,7 +71,7 @@ dialog.fas-toyama-photo-zoom::backdrop {
 	border-bottom: 1px solid #dcdcde;
 }
 
-.fas-toyama-photo-zoom__title {
+.selfie-avatar-camera-photo-zoom__title {
 	margin: 0;
 	padding: 0;
 	font-size: 15px;
@@ -81,7 +81,7 @@ dialog.fas-toyama-photo-zoom::backdrop {
 	overflow-wrap: anywhere;
 }
 
-.fas-toyama-photo-zoom__body {
+.selfie-avatar-camera-photo-zoom__body {
 	display: flex;
 	flex-direction: column;
 	align-items: center;
@@ -89,7 +89,7 @@ dialog.fas-toyama-photo-zoom::backdrop {
 	padding: 16px;
 }
 
-.fas-toyama-photo-zoom__frame {
+.selfie-avatar-camera-photo-zoom__frame {
 	flex-shrink: 0;
 	inline-size: min(100%, 280px);
 	block-size: 280px;
@@ -102,14 +102,14 @@ dialog.fas-toyama-photo-zoom::backdrop {
 	background-size: 16px 16px;
 }
 
-.fas-toyama-photo-zoom__image {
+.selfie-avatar-camera-photo-zoom__image {
 	display: block;
 	inline-size: 100%;
 	block-size: 100%;
 	object-fit: cover;
 }
 
-.fas-toyama-photo-zoom__hint {
+.selfie-avatar-camera-photo-zoom__hint {
 	margin: 0;
 	color: #50575e;
 	font-size: 12px;
@@ -118,7 +118,7 @@ dialog.fas-toyama-photo-zoom::backdrop {
 }
 
 /* カメラ撮影モーダル */
-dialog.fas-toyama-camera-dialog {
+dialog.selfie-avatar-camera-camera-dialog {
 	max-inline-size: min(94vw, 480px);
 	inline-size: 100%;
 	padding: 0;
@@ -129,26 +129,26 @@ dialog.fas-toyama-camera-dialog {
 	box-shadow: 0 12px 32px rgba(0, 0, 0, 0.25);
 }
 
-dialog.fas-toyama-camera-dialog:modal {
+dialog.selfie-avatar-camera-camera-dialog:modal {
 	overscroll-behavior: contain;
 }
 
-dialog.fas-toyama-camera-dialog::backdrop {
+dialog.selfie-avatar-camera-camera-dialog::backdrop {
 	overflow: hidden;
 	overscroll-behavior: contain;
 	background-color: rgba(0, 0, 0, 0.55);
 }
 
-.fas-toyama-camera-dialog [hidden] {
+.selfie-avatar-camera-camera-dialog [hidden] {
 	display: none !important;
 }
 
-.fas-toyama-camera-dialog__inner {
+.selfie-avatar-camera-camera-dialog__inner {
 	display: flex;
 	flex-direction: column;
 }
 
-.fas-toyama-camera-dialog__header {
+.selfie-avatar-camera-camera-dialog__header {
 	display: flex;
 	align-items: center;
 	justify-content: space-between;
@@ -157,7 +157,7 @@ dialog.fas-toyama-camera-dialog::backdrop {
 	border-bottom: 1px solid #dcdcde;
 }
 
-.fas-toyama-camera-dialog__title {
+.selfie-avatar-camera-camera-dialog__title {
 	margin: 0;
 	padding: 0;
 	font-size: 16px;
@@ -166,7 +166,7 @@ dialog.fas-toyama-camera-dialog::backdrop {
 	color: #1d2327;
 }
 
-.fas-toyama-camera-dialog__close {
+.selfie-avatar-camera-camera-dialog__close {
 	display: inline-flex;
 	align-items: center;
 	justify-content: center;
@@ -182,32 +182,32 @@ dialog.fas-toyama-camera-dialog::backdrop {
 	cursor: pointer;
 }
 
-.fas-toyama-camera-dialog__close:hover {
+.selfie-avatar-camera-camera-dialog__close:hover {
 	color: #1d2327;
 	background-color: #f0f0f1;
 }
 
-.fas-toyama-camera-dialog__close:focus-visible,
-.fas-toyama-camera-dialog .button:focus-visible,
-.fas-toyama-open-camera-button:focus-visible,
-.fas-toyama-reset-photo-button:focus-visible,
-.fas-toyama-row-camera-button:focus-visible {
+.selfie-avatar-camera-camera-dialog__close:focus-visible,
+.selfie-avatar-camera-camera-dialog .button:focus-visible,
+.selfie-avatar-camera-open-camera-button:focus-visible,
+.selfie-avatar-camera-reset-photo-button:focus-visible,
+.selfie-avatar-camera-row-camera-button:focus-visible {
 	outline: 2px solid #2271b1;
 	outline-offset: 2px;
 }
 
-.fas-toyama-camera-dialog__body {
+.selfie-avatar-camera-camera-dialog__body {
 	display: flex;
 	flex-direction: column;
 	gap: 12px;
 	padding: 18px;
 }
 
-.fas-toyama-camera-dialog__status:empty {
+.selfie-avatar-camera-camera-dialog__status:empty {
 	display: none;
 }
 
-.fas-toyama-camera-dialog__status {
+.selfie-avatar-camera-camera-dialog__status {
 	margin: 0;
 	padding: 8px 12px;
 	border-left: 4px solid #2271b1;
@@ -217,19 +217,19 @@ dialog.fas-toyama-camera-dialog::backdrop {
 	line-height: 1.5;
 }
 
-.fas-toyama-camera-dialog__status.is-error {
+.selfie-avatar-camera-camera-dialog__status.is-error {
 	border-left-color: #d63638;
 	background-color: #fcf0f1;
 	color: #8a2424;
 }
 
-.fas-toyama-camera-dialog__status.is-success {
+.selfie-avatar-camera-camera-dialog__status.is-success {
 	border-left-color: #00a32a;
 	background-color: #edfaef;
 	color: #1d2327;
 }
 
-.fas-toyama-camera-stage {
+.selfie-avatar-camera-camera-stage {
 	position: relative;
 	flex-shrink: 0;
 	inline-size: min(100%, 300px);
@@ -242,14 +242,14 @@ dialog.fas-toyama-camera-dialog::backdrop {
 	background-color: #1d2327;
 }
 
-.fas-toyama-camera-stage.is-preview-mode {
+.selfie-avatar-camera-camera-stage.is-preview-mode {
 	background-color: #ffffff;
 	background-image: repeating-conic-gradient(#e6e7e9 0% 25%, #ffffff 0% 50%);
 	background-size: 16px 16px;
 }
 
-.fas-toyama-camera-stage__video,
-.fas-toyama-camera-stage__preview {
+.selfie-avatar-camera-camera-stage__video,
+.selfie-avatar-camera-camera-stage__preview {
 	position: absolute;
 	inset: 0;
 	display: block;
@@ -258,11 +258,11 @@ dialog.fas-toyama-camera-dialog::backdrop {
 	object-fit: cover;
 }
 
-.fas-toyama-camera-stage__video {
+.selfie-avatar-camera-camera-stage__video {
 	transform: scaleX(-1);
 }
 
-.fas-toyama-camera-stage__overlay {
+.selfie-avatar-camera-camera-stage__overlay {
 	position: absolute;
 	inset: 0;
 	inline-size: 100%;
@@ -271,13 +271,13 @@ dialog.fas-toyama-camera-dialog::backdrop {
 }
 
 /* フレーム選択UI */
-.fas-toyama-frame-picker {
+.selfie-avatar-camera-frame-picker {
 	margin: 0;
 	padding: 0;
 	border: 0;
 }
 
-.fas-toyama-frame-picker__legend {
+.selfie-avatar-camera-frame-picker__legend {
 	margin-bottom: 6px;
 	padding: 0;
 	color: #1d2327;
@@ -285,19 +285,19 @@ dialog.fas-toyama-camera-dialog::backdrop {
 	font-weight: 600;
 }
 
-.fas-toyama-frame-picker__options {
+.selfie-avatar-camera-frame-picker__options {
 	display: flex;
 	flex-wrap: wrap;
 	gap: 6px;
 }
 
-.fas-toyama-frame-option {
+.selfie-avatar-camera-frame-option {
 	position: relative;
 	display: inline-flex;
 	cursor: pointer;
 }
 
-.fas-toyama-frame-option__input {
+.selfie-avatar-camera-frame-option__input {
 	position: absolute;
 	inline-size: 1px;
 	block-size: 1px;
@@ -309,7 +309,7 @@ dialog.fas-toyama-camera-dialog::backdrop {
 	white-space: nowrap;
 }
 
-.fas-toyama-frame-option__label {
+.selfie-avatar-camera-frame-option__label {
 	display: inline-flex;
 	align-items: center;
 	justify-content: center;
@@ -324,23 +324,23 @@ dialog.fas-toyama-camera-dialog::backdrop {
 	line-height: 1.4;
 }
 
-.fas-toyama-frame-option__input:checked + .fas-toyama-frame-option__label {
+.selfie-avatar-camera-frame-option__input:checked + .selfie-avatar-camera-frame-option__label {
 	border-color: #2271b1;
 	background-color: #2271b1;
 	color: #ffffff;
 }
 
-.fas-toyama-frame-option__input:focus-visible + .fas-toyama-frame-option__label {
+.selfie-avatar-camera-frame-option__input:focus-visible + .selfie-avatar-camera-frame-option__label {
 	outline: 2px solid #2271b1;
 	outline-offset: 2px;
 }
 
-.fas-toyama-frame-option__input:disabled + .fas-toyama-frame-option__label {
+.selfie-avatar-camera-frame-option__input:disabled + .selfie-avatar-camera-frame-option__label {
 	opacity: 0.6;
 	cursor: not-allowed;
 }
 
-.fas-toyama-camera-dialog__hint {
+.selfie-avatar-camera-camera-dialog__hint {
 	margin: 0;
 	color: #50575e;
 	font-size: 12px;
@@ -348,7 +348,7 @@ dialog.fas-toyama-camera-dialog::backdrop {
 	text-align: center;
 }
 
-.fas-toyama-camera-dialog__footer {
+.selfie-avatar-camera-camera-dialog__footer {
 	display: flex;
 	flex-wrap: wrap;
 	align-items: center;
@@ -359,8 +359,8 @@ dialog.fas-toyama-camera-dialog::backdrop {
 	background-color: #f6f7f7;
 }
 
-.fas-toyama-camera-dialog__actions-primary,
-.fas-toyama-camera-dialog__actions-secondary {
+.selfie-avatar-camera-camera-dialog__actions-primary,
+.selfie-avatar-camera-camera-dialog__actions-secondary {
 	display: flex;
 	flex-wrap: wrap;
 	align-items: center;
@@ -368,13 +368,13 @@ dialog.fas-toyama-camera-dialog::backdrop {
 }
 
 @media (pointer: coarse) {
-	.fas-toyama-camera-dialog__close {
+	.selfie-avatar-camera-camera-dialog__close {
 		min-inline-size: 44px;
 		min-block-size: 44px;
 	}
 
-	.fas-toyama-frame-option__label,
-	.fas-toyama-camera-dialog__footer .button {
+	.selfie-avatar-camera-frame-option__label,
+	.selfie-avatar-camera-camera-dialog__footer .button {
 		min-block-size: 40px;
 	}
 }
