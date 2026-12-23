@@ -113,14 +113,6 @@ class Fas_Toyama_User_Photo_Camera {
 					>
 						<?php echo esc_html( $button_label ); ?>
 					</button>
-					<button
-						type="button"
-						class="button button-link-delete fas-toyama-reset-photo-button"
-						data-fas-toyama-reset-photo
-						<?php echo $has_photo ? '' : 'hidden'; ?>
-					>
-						<?php esc_html_e( '写真をリセット', 'fas-toyama-user-photo-camera' ); ?>
-					</button>
 					<span
 						id="fas-toyama-page-status"
 						class="fas-toyama-page-status"
@@ -229,13 +221,6 @@ class Fas_Toyama_User_Photo_Camera {
 			'<button type="button" class="button-link fas-toyama-row-camera-button" data-fas-toyama-open-camera>%s</button>',
 			esc_html( $label )
 		);
-
-		if ( $has_photo ) {
-			$actions['fas_toyama_reset'] = sprintf(
-				'<button type="button" class="button-link button-link-delete fas-toyama-row-reset-button" data-fas-toyama-reset-photo>%s</button>',
-				esc_html__( '写真をリセット', 'fas-toyama-user-photo-camera' )
-			);
-		}
 
 		return $actions;
 	}
@@ -440,8 +425,9 @@ class Fas_Toyama_User_Photo_Camera {
 	 * @return void
 	 */
 	private function render_camera_dialog(): void {
-		$has_photo = $this->storage->has_user_photo( get_current_user_id() );
-		$frames    = $this->get_frame_options();
+		$has_photo       = $this->storage->has_user_photo( get_current_user_id() );
+		$frames          = $this->get_frame_options();
+		$can_show_reset  = $this->is_profile_screen();
 		?>
 		<dialog
 			id="fas-toyama-camera-dialog"
@@ -560,15 +546,17 @@ class Fas_Toyama_User_Photo_Camera {
 					</div>
 
 					<div class="fas-toyama-camera-dialog__actions-secondary">
-						<button
-							type="button"
-							class="button button-link-delete"
-							id="fas-toyama-delete-button"
-							data-fas-toyama-reset-photo
-							<?php echo $has_photo ? '' : 'hidden'; ?>
-						>
-							<?php esc_html_e( '写真をリセット', 'fas-toyama-user-photo-camera' ); ?>
-						</button>
+						<?php if ( $can_show_reset ) : ?>
+							<button
+								type="button"
+								class="button button-link-delete"
+								id="fas-toyama-delete-button"
+								data-fas-toyama-reset-photo
+								<?php echo $has_photo ? '' : 'hidden'; ?>
+							>
+								<?php esc_html_e( '写真をリセット', 'fas-toyama-user-photo-camera' ); ?>
+							</button>
+						<?php endif; ?>
 						<button
 							type="button"
 							class="button"

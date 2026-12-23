@@ -236,8 +236,7 @@
 		! statusEl ||
 		! captureBtn ||
 		! saveBtn ||
-		! retakeBtn ||
-		! deleteBtn
+		! retakeBtn
 	) {
 		return;
 	}
@@ -752,8 +751,11 @@
 		isBusy = busy;
 		saveBtn.disabled = busy || ! capturedBlob;
 		retakeBtn.disabled = busy;
-		deleteBtn.disabled = busy;
 		saveBtn.setAttribute( 'aria-busy', busy ? 'true' : 'false' );
+
+		if ( deleteBtn ) {
+			deleteBtn.disabled = busy;
+		}
 
 		document.querySelectorAll( '[data-fas-toyama-reset-photo]' ).forEach( function ( button ) {
 			button.disabled = busy;
@@ -814,7 +816,10 @@
 		captureBtn.disabled = true;
 		saveBtn.hidden = true;
 		retakeBtn.hidden = true;
-		deleteBtn.hidden = ! hasPhoto;
+
+		if ( deleteBtn ) {
+			deleteBtn.hidden = ! hasPhoto;
+		}
 	}
 
 	/**
@@ -848,7 +853,11 @@
 		saveBtn.disabled = false;
 		retakeBtn.hidden = false;
 		retakeBtn.disabled = false;
-		deleteBtn.hidden = ! hasPhoto;
+
+		if ( deleteBtn ) {
+			deleteBtn.hidden = ! hasPhoto;
+		}
+
 		setStatus( i18n.previewReady || '', 'info', true );
 
 		if ( moveFocus ) {
@@ -1014,65 +1023,6 @@
 	}
 
 	/**
-	 * ユーザー一覧の自分の行アクションにある「写真をリセット」リンクを同期する。
-	 *
-	 * @param {boolean} nextHasPhoto 写真設定済みかどうか。
-	 */
-	function syncRowResetAction( nextHasPhoto ) {
-		if ( ! config.currentUserId ) {
-			return;
-		}
-
-		const userRow = document.getElementById( 'user-' + String( config.currentUserId ) );
-
-		if ( ! userRow ) {
-			return;
-		}
-
-		const rowActions = userRow.querySelector( '.row-actions' );
-
-		if ( ! rowActions ) {
-			return;
-		}
-
-		const existingResetSpan = rowActions.querySelector( '.fas_toyama_reset' );
-		const cameraSpan = rowActions.querySelector( '.fas_toyama_camera' );
-
-		if ( nextHasPhoto ) {
-			if ( existingResetSpan || ! cameraSpan ) {
-				return;
-			}
-
-			if ( ! /\|\s*$/.test( cameraSpan.textContent || '' ) ) {
-				cameraSpan.appendChild( document.createTextNode( ' | ' ) );
-			}
-
-			const resetSpan = document.createElement( 'span' );
-			resetSpan.className = 'fas_toyama_reset';
-
-			const resetBtn = document.createElement( 'button' );
-			resetBtn.type = 'button';
-			resetBtn.className = 'button-link button-link-delete fas-toyama-row-reset-button';
-			resetBtn.setAttribute( 'data-fas-toyama-reset-photo', '' );
-			resetBtn.textContent = i18n.resetLabel || '';
-
-			resetSpan.appendChild( resetBtn );
-			cameraSpan.insertAdjacentElement( 'afterend', resetSpan );
-		} else if ( existingResetSpan ) {
-			const prevSpan = existingResetSpan.previousElementSibling;
-			existingResetSpan.remove();
-
-			if ( prevSpan && ! prevSpan.nextElementSibling ) {
-				const lastNode = prevSpan.lastChild;
-
-				if ( lastNode && Node.TEXT_NODE === lastNode.nodeType ) {
-					lastNode.textContent = ( lastNode.textContent || '' ).replace( /\s*\|\s*$/, '' );
-				}
-			}
-		}
-	}
-
-	/**
 	 * ユーザー一覧画面およびプロフィール画面のアイコン画像とボタン文言を即時更新する。
 	 *
 	 * @param {string}  avatarUrl    更新後のアバターURL。
@@ -1080,13 +1030,14 @@
 	 */
 	function updateAvatarUi( avatarUrl, nextHasPhoto ) {
 		hasPhoto = Boolean( nextHasPhoto );
-		deleteBtn.hidden = ! hasPhoto;
+
+		if ( deleteBtn ) {
+			deleteBtn.hidden = ! hasPhoto;
+		}
 
 		document.querySelectorAll( '.fas-toyama-reset-photo-button' ).forEach( function ( button ) {
 			button.hidden = ! hasPhoto;
 		} );
-
-		syncRowResetAction( hasPhoto );
 
 		if ( avatarUrl ) {
 			const targets = [];

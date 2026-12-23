@@ -22,8 +22,7 @@
 	font-weight: 500;
 }
 
-.fas-toyama-row-camera-button,
-.fas-toyama-row-reset-button {
+.fas-toyama-row-camera-button {
 	vertical-align: baseline;
 }
 
@@ -192,8 +191,7 @@ dialog.fas-toyama-camera-dialog::backdrop {
 .fas-toyama-camera-dialog .button:focus-visible,
 .fas-toyama-open-camera-button:focus-visible,
 .fas-toyama-reset-photo-button:focus-visible,
-.fas-toyama-row-camera-button:focus-visible,
-.fas-toyama-row-reset-button:focus-visible {
+.fas-toyama-row-camera-button:focus-visible {
 	outline: 2px solid #2271b1;
 	outline-offset: 2px;
 }
