@@ -293,14 +293,14 @@ class Fas_Toyama_Selfie_Avatar_Camera {
 
 		wp_enqueue_style(
 			$handle,
-			FAS_TOYAMA_SELFIE_AVATAR_CAMERA_URL . 'assets/css/admin-users.css',
+			FAS_TOYAMA_SELFIE_AVATAR_CAMERA_URL . 'assets/css/selfie-avatar-camera.css',
 			array(),
 			FAS_TOYAMA_SELFIE_AVATAR_CAMERA_VERSION
 		);
 
 		wp_enqueue_script(
 			$handle,
-			FAS_TOYAMA_SELFIE_AVATAR_CAMERA_URL . 'assets/js/admin-users.js',
+			FAS_TOYAMA_SELFIE_AVATAR_CAMERA_URL . 'assets/js/selfie-avatar-camera.js',
 			array(),
 			FAS_TOYAMA_SELFIE_AVATAR_CAMERA_VERSION,
 			array(
