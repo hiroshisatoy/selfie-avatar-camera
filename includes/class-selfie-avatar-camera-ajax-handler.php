@@ -1,6 +1,6 @@
 <?php
 /**
- * 撮影写真の保存・削除用AJAXハンドラクラス。
+ * 撮影写真の保存・削除・認証付き配信用AJAXハンドラクラス。
  *
  * @package Selfie_Avatar_Camera
  * @since   1.0.0
@@ -11,7 +11,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 }
 
 /**
- * ユーザー写真の保存・削除AJAXエンドポイントを管理するクラス。
+ * ユーザー写真の保存・削除・配信AJAXエンドポイントを管理するクラス。
  *
  * @since 1.0.0
  */
@@ -42,6 +42,14 @@ class Selfie_Avatar_Camera_Ajax_Handler {
 	public const ACTION_DELETE = 'selfie_avatar_camera_delete';
 
 	/**
+	 * 写真配信用AJAXアクション名。
+	 *
+	 * @since 1.6.0
+	 * @var string
+	 */
+	public const ACTION_SERVE = 'selfie_avatar_camera_image';
+
+	/**
 	 * ストレージ管理インスタンス。
 	 *
 	 * @since 1.0.0
@@ -63,13 +71,17 @@ class Selfie_Avatar_Camera_Ajax_Handler {
 	/**
 	 * AJAXアクションフックを登録する。
 	 *
+	 * すべてログイン済みユーザー向け（wp_ajax_）のみ登録し、未ログインアクセスを遮断する。
+	 *
 	 * @since 1.0.0
+	 * @since 1.6.0 認証付き画像配信エンドポイントを追加。
 	 *
 	 * @return void
 	 */
 	public function register(): void {
 		add_action( 'wp_ajax_' . self::ACTION_SAVE, array( $this, 'handle_save_photo' ) );
 		add_action( 'wp_ajax_' . self::ACTION_DELETE, array( $this, 'handle_delete_photo' ) );
+		add_action( 'wp_ajax_' . self::ACTION_SERVE, array( $this, 'handle_serve_photo' ) );
 	}
 
 	/**
@@ -80,6 +92,15 @@ class Selfie_Avatar_Camera_Ajax_Handler {
 	 * @return void
 	 */
 	public function handle_save_photo(): void {
+		if ( ! $this->is_post_request() ) {
+			wp_send_json_error(
+				array(
+					'message' => __( '不正なリクエストメソッドです。', 'selfie-avatar-camera' ),
+				),
+				405
+			);
+		}
+
 		check_ajax_referer( self::NONCE_ACTION, 'nonce' );
 
 		if ( ! $this->current_user_can_manage_own_photo() ) {
@@ -136,6 +157,15 @@ class Selfie_Avatar_Camera_Ajax_Handler {
 	 * @return void
 	 */
 	public function handle_delete_photo(): void {
+		if ( ! $this->is_post_request() ) {
+			wp_send_json_error(
+				array(
+					'message' => __( '不正なリクエストメソッドです。', 'selfie-avatar-camera' ),
+				),
+				405
+			);
+		}
+
 		check_ajax_referer( self::NONCE_ACTION, 'nonce' );
 
 		if ( ! $this->current_user_can_manage_own_photo() ) {
@@ -168,6 +198,84 @@ class Selfie_Avatar_Camera_Ajax_Handler {
 	}
 
 	/**
+	 * ユーザーメタに保存された写真を認証・権限検証付きで配信するAJAXハンドラ。
+	 *
+	 * @since 1.6.0
+	 *
+	 * @return void
+	 */
+	public function handle_serve_photo(): void {
+		// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Read-only authenticated image endpoint protected by capability check.
+		$target_user_id = isset( $_GET['user_id'] ) ? absint( wp_unslash( $_GET['user_id'] ) ) : 0;
+
+		if ( $target_user_id <= 0 ) {
+			status_header( 404 );
+			exit;
+		}
+
+		if ( ! $this->current_user_can_view_user_photo( $target_user_id ) ) {
+			status_header( 403 );
+			exit;
+		}
+
+		$photo = $this->storage->get_user_photo_binary( $target_user_id );
+
+		if ( null === $photo ) {
+			status_header( 404 );
+			exit;
+		}
+
+		$etag = '"' . $photo['hash'] . '"';
+
+		if ( isset( $_SERVER['HTTP_IF_NONE_MATCH'] ) && is_string( $_SERVER['HTTP_IF_NONE_MATCH'] ) ) {
+			$client_etag = trim( sanitize_text_field( wp_unslash( $_SERVER['HTTP_IF_NONE_MATCH'] ) ) );
+
+			if ( $client_etag === $etag || $client_etag === 'W/' . $etag ) {
+				header( 'ETag: ' . $etag );
+				header( 'Cache-Control: private, max-age=31536000, immutable' );
+				header( 'Vary: Cookie' );
+				status_header( 304 );
+				exit;
+			}
+		}
+
+		$ext = 'image/png' === $photo['mime'] ? 'png' : 'jpg';
+
+		while ( ob_get_level() > 0 ) {
+			ob_end_clean();
+		}
+
+		status_header( 200 );
+		header( 'Content-Type: ' . $photo['mime'] );
+		header( 'Content-Length: ' . (string) strlen( $photo['binary'] ) );
+		header( 'Content-Disposition: inline; filename="avatar-' . $target_user_id . '.' . $ext . '"' );
+		header( 'X-Content-Type-Options: nosniff' );
+		header( "Content-Security-Policy: default-src 'none'; sandbox" );
+		header( 'ETag: ' . $etag );
+		header( 'Cache-Control: private, max-age=31536000, immutable' );
+		header( 'Vary: Cookie' );
+
+		// phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Raw validated image binary with explicit Content-Type and nosniff header.
+		echo $photo['binary'];
+		exit;
+	}
+
+	/**
+	 * 現在のリクエストがPOSTか判定する。
+	 *
+	 * @since 1.6.0
+	 *
+	 * @return bool POSTリクエストであればtrue。
+	 */
+	private function is_post_request(): bool {
+		if ( ! isset( $_SERVER['REQUEST_METHOD'] ) || ! is_string( $_SERVER['REQUEST_METHOD'] ) ) {
+			return false;
+		}
+
+		return 'POST' === strtoupper( sanitize_text_field( wp_unslash( $_SERVER['REQUEST_METHOD'] ) ) );
+	}
+
+	/**
 	 * ログイン中ユーザーが自分の写真を操作できるか検証する。
 	 *
 	 * プロフィール画面（profile.php）からも利用できるため、自分のプロフィール編集権限を確認する。
@@ -184,5 +292,27 @@ class Selfie_Avatar_Camera_Ajax_Handler {
 			&& $user_id > 0
 			&& current_user_can( 'read' )
 			&& current_user_can( 'edit_user', $user_id );
+	}
+
+	/**
+	 * ログイン中ユーザーが対象ユーザーの写真を閲覧できるか検証する。
+	 *
+	 * @since 1.6.0
+	 *
+	 * @param int $target_user_id 閲覧対象ユーザーID。
+	 * @return bool 閲覧権限があればtrue。
+	 */
+	private function current_user_can_view_user_photo( int $target_user_id ): bool {
+		if ( ! is_user_logged_in() || ! current_user_can( 'read' ) ) {
+			return false;
+		}
+
+		$current_user_id = get_current_user_id();
+
+		if ( $current_user_id === $target_user_id ) {
+			return true;
+		}
+
+		return current_user_can( 'list_users' ) || current_user_can( 'edit_user', $target_user_id );
 	}
 }

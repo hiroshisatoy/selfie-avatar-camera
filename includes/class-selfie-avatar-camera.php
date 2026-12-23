@@ -344,7 +344,7 @@ class Selfie_Avatar_Camera {
 
 		wp_add_inline_script(
 			$handle,
-			'window.selfieAvatarCamera = ' . wp_json_encode( $config ) . ';',
+			'window.selfieAvatarCamera = ' . wp_json_encode( $config, JSON_HEX_TAG ) . ';',
 			'before'
 		);
 	}

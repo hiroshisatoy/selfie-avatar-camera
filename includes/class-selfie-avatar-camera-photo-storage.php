@@ -1,6 +1,6 @@
 <?php
 /**
- * 撮影画像の保存・検証・削除およびユーザーメタ管理クラス。
+ * 撮影画像の検証・再エンコードおよびユーザーメタ保存管理クラス。
  *
  * @package Selfie_Avatar_Camera
  * @since   1.0.0
@@ -11,27 +11,31 @@ if ( ! defined( 'ABSPATH' ) ) {
 }
 
 /**
- * ユーザー撮影写真のストレージ管理クラス。
+ * ユーザー撮影写真のデータベース（wp_usermeta）保存管理クラス。
+ *
+ * uploads ディレクトリにはファイルを保存せず、検証・再エンコード後の画像データを
+ * ユーザーメタへ保存し、認証付きエンドポイント経由で配信する。
  *
  * @since 1.0.0
+ * @since 1.6.0 uploads ファイル保存から wp_usermeta 保存へ移行。
  */
 class Selfie_Avatar_Camera_Photo_Storage {
 
 	/**
-	 * 写真ファイル名を保存するユーザーメタキー。
+	 * 写真データ（MIME・Base64・ハッシュ）を保存するユーザーメタキー。
 	 *
-	 * @since 1.0.0
+	 * @since 1.6.0
 	 * @var string
 	 */
-	public const META_KEY_FILE = 'selfie_avatar_camera_file';
+	public const META_KEY_PHOTO = 'selfie_avatar_camera_photo';
 
 	/**
-	 * アップロードディレクトリ配下の専用サブディレクトリ名。
+	 * 旧バージョン（ファイル保存方式）で使用していたユーザーメタキー。
 	 *
 	 * @since 1.0.0
 	 * @var string
 	 */
-	public const UPLOAD_SUBDIR = 'selfie-avatar-camera';
+	public const META_KEY_LEGACY_FILE = 'selfie_avatar_camera_file';
 
 	/**
 	 * 保存する正方形画像の1辺のピクセル数。
@@ -40,6 +44,14 @@ class Selfie_Avatar_Camera_Photo_Storage {
 	 * @var int
 	 */
 	public const IMAGE_SIZE = 256;
+
+	/**
+	 * 受け付ける元画像の最大ピクセル数（デコンプレッションボム対策）。
+	 *
+	 * @since 1.6.0
+	 * @var int
+	 */
+	public const MAX_DIMENSION = 4096;
 
 	/**
 	 * JPEG保存時の画質。
@@ -58,7 +70,7 @@ class Selfie_Avatar_Camera_Photo_Storage {
 	public const MAX_FILE_SIZE = 2097152;
 
 	/**
-	 * 許可する撮影画像のMIMEタイプ。
+	 * 許可する入力画像のMIMEタイプ。
 	 *
 	 * @since 1.0.0
 	 * @var array<int, string>
@@ -70,151 +82,113 @@ class Selfie_Avatar_Camera_Photo_Storage {
 	);
 
 	/**
-	 * 専用保存ディレクトリの絶対パスを取得する。
+	 * 保存・配信を許可する出力画像のMIMEタイプ。
 	 *
-	 * @since 1.0.0
-	 *
-	 * @return string|WP_Error ディレクトリパス、取得失敗時はWP_Error。
+	 * @since 1.6.0
+	 * @var array<int, string>
 	 */
-	public function get_storage_dir(): string|WP_Error {
-		$upload_dir = wp_upload_dir();
-
-		if ( ! empty( $upload_dir['error'] ) ) {
-			return new WP_Error(
-				'selfie_avatar_camera_upload_dir_error',
-				__( '画像保存先ディレクトリの取得に失敗しました。', 'selfie-avatar-camera' )
-			);
-		}
-
-		return trailingslashit( $upload_dir['basedir'] ) . self::UPLOAD_SUBDIR;
-	}
+	private const OUTPUT_MIME_TYPES = array(
+		'image/jpeg',
+		'image/png',
+	);
 
 	/**
-	 * 専用保存ディレクトリのベースURLを取得する。
+	 * ユーザーに紐づく保存済み写真レコードを検証付きで取得する。
 	 *
-	 * @since 1.0.0
-	 *
-	 * @return string URL（取得できない場合は空文字）。
-	 */
-	public function get_storage_url(): string {
-		$upload_dir = wp_upload_dir();
-
-		if ( ! empty( $upload_dir['error'] ) || empty( $upload_dir['baseurl'] ) ) {
-			return '';
-		}
-
-		$base_url = trailingslashit( (string) $upload_dir['baseurl'] ) . self::UPLOAD_SUBDIR;
-
-		if ( $this->is_https_request() ) {
-			$base_url = set_url_scheme( $base_url, 'https' );
-		}
-
-		return $base_url;
-	}
-
-	/**
-	 * リバースプロキシ配下を含め現在のリクエストがHTTPSか判定する。
-	 *
-	 * @since 1.1.1
-	 *
-	 * @return bool HTTPSであればtrue。
-	 */
-	private function is_https_request(): bool {
-		if ( is_ssl() ) {
-			return true;
-		}
-
-		if ( isset( $_SERVER['HTTP_X_FORWARDED_PROTO'] ) && is_string( $_SERVER['HTTP_X_FORWARDED_PROTO'] ) ) {
-			$forwarded_proto = strtolower( sanitize_text_field( wp_unslash( $_SERVER['HTTP_X_FORWARDED_PROTO'] ) ) );
-
-			if ( 'https' === $forwarded_proto ) {
-				return true;
-			}
-		}
-
-		return false;
-	}
-
-	/**
-	 * ユーザーに紐づく保存済みファイル名を検証付きで取得する。
-	 *
-	 * @since 1.0.0
+	 * @since 1.6.0
 	 *
 	 * @param int $user_id ユーザーID。
-	 * @return string 妥当なファイル名。未設定または不正時は空文字。
+	 * @return array{mime: string, data: string, hash: string}|null 妥当なレコード、未設定または不正時はnull。
 	 */
-	public function get_user_photo_filename( int $user_id ): string {
+	public function get_user_photo_record( int $user_id ): ?array {
 		if ( $user_id <= 0 ) {
-			return '';
+			return null;
 		}
 
-		$filename = get_user_meta( $user_id, self::META_KEY_FILE, true );
+		$record = get_user_meta( $user_id, self::META_KEY_PHOTO, true );
 
-		if ( ! is_string( $filename ) || '' === $filename ) {
-			return '';
+		if ( ! is_array( $record ) ) {
+			return null;
 		}
 
-		$basename = basename( $filename );
+		$mime = isset( $record['mime'] ) && is_string( $record['mime'] ) ? $record['mime'] : '';
+		$data = isset( $record['data'] ) && is_string( $record['data'] ) ? $record['data'] : '';
+		$hash = isset( $record['hash'] ) && is_string( $record['hash'] ) ? $record['hash'] : '';
 
-		if ( ! $this->is_valid_filename( $basename, $user_id ) ) {
-			return '';
+		if (
+			! in_array( $mime, self::OUTPUT_MIME_TYPES, true ) ||
+			'' === $data ||
+			1 !== preg_match( '/^[a-f0-9]{16}$/', $hash )
+		) {
+			return null;
 		}
 
-		return $basename;
+		return array(
+			'mime' => $mime,
+			'data' => $data,
+			'hash' => $hash,
+		);
 	}
 
 	/**
-	 * ユーザーの撮影済み写真ファイルの絶対パスを取得する。
+	 * ユーザーの撮影済み写真バイナリとメタ情報を取得する。
 	 *
-	 * @since 1.0.0
+	 * @since 1.6.0
 	 *
 	 * @param int $user_id ユーザーID。
-	 * @return string ファイルが存在する場合は絶対パス、それ以外は空文字。
+	 * @return array{mime: string, binary: string, hash: string}|null バイナリデータ配列、取得不可時はnull。
 	 */
-	public function get_user_photo_path( int $user_id ): string {
-		$filename = $this->get_user_photo_filename( $user_id );
+	public function get_user_photo_binary( int $user_id ): ?array {
+		$record = $this->get_user_photo_record( $user_id );
 
-		if ( '' === $filename ) {
-			return '';
+		if ( null === $record ) {
+			return null;
 		}
 
-		$storage_dir = $this->get_storage_dir();
+		// phpcs:ignore WordPress.PHP.DiscouragedPHPFunctions.obfuscation_base64_decode -- Decoding validated image binary stored in user meta.
+		$binary = base64_decode( $record['data'], true );
 
-		if ( is_wp_error( $storage_dir ) ) {
-			return '';
+		if ( false === $binary || '' === $binary ) {
+			return null;
 		}
 
-		$path = trailingslashit( $storage_dir ) . $filename;
-
-		if ( ! is_file( $path ) ) {
-			return '';
-		}
-
-		return $path;
+		return array(
+			'mime'   => $record['mime'],
+			'binary' => $binary,
+			'hash'   => $record['hash'],
+		);
 	}
 
 	/**
-	 * ユーザーの撮影済み写真のURLを取得する。
+	 * ユーザーの撮影済み写真を配信する認証付きURLを取得する。
 	 *
 	 * @since 1.0.0
+	 * @since 1.6.0 認証付きAJAX配信エンドポイントURLを返す方式へ変更。
 	 *
 	 * @param int $user_id ユーザーID。
-	 * @return string 写真URL。存在しない場合は空文字。
+	 * @return string 写真配信URL。存在しない場合は空文字。
 	 */
 	public function get_user_photo_url( int $user_id ): string {
-		$path = $this->get_user_photo_path( $user_id );
+		$record = $this->get_user_photo_record( $user_id );
 
-		if ( '' === $path ) {
+		if ( null === $record ) {
 			return '';
 		}
 
-		$storage_url = $this->get_storage_url();
+		$url = add_query_arg(
+			array(
+				'action'  => Selfie_Avatar_Camera_Ajax_Handler::ACTION_SERVE,
+				'user_id' => $user_id,
+				'v'       => $record['hash'],
+			),
+			admin_url( 'admin-ajax.php' )
+		);
 
-		if ( '' === $storage_url ) {
-			return '';
+		if ( $this->is_https_request() ) {
+			$url = set_url_scheme( $url, 'https' );
 		}
 
-		return trailingslashit( $storage_url ) . basename( $path );
+		return $url;
 	}
 
 	/**
@@ -226,20 +200,22 @@ class Selfie_Avatar_Camera_Photo_Storage {
 	 * @return bool 撮影済み写真が存在すればtrue。
 	 */
 	public function has_user_photo( int $user_id ): bool {
-		return '' !== $this->get_user_photo_url( $user_id );
+		return null !== $this->get_user_photo_record( $user_id );
 	}
 
 	/**
-	 * カメラ撮影した画像データを検証・再エンコードして保存する。
+	 * カメラ撮影した画像データを検証・再エンコードしてユーザーメタへ保存する。
 	 *
 	 * 透過を持つ丸い切り抜き（PNG）はPNGのまま保存し、それ以外はJPEGで保存する。
+	 * uploads ディレクトリには一切ファイルを書き込まず、処理用の一時ファイルは即座に削除する。
 	 *
 	 * @since 1.0.0
 	 * @since 1.1.0 透過PNG（丸切り抜きフレーム）保存に対応。
+	 * @since 1.6.0 wp_usermeta 保存方式および高解像度制限を追加。
 	 *
 	 * @param int   $user_id 対象ユーザーID。
 	 * @param array $file    送信された撮影画像データ配列（tmp_name, size, error）。
-	 * @return string|WP_Error 保存した画像のURL、失敗時はWP_Error。
+	 * @return string|WP_Error 保存した画像の配信URL、失敗時はWP_Error。
 	 */
 	public function save_captured_photo( int $user_id, array $file ): string|WP_Error {
 		if ( $user_id <= 0 ) {
@@ -276,10 +252,20 @@ class Selfie_Avatar_Camera_Photo_Storage {
 			);
 		}
 
-		$storage_dir = $this->ensure_storage_dir();
+		$raw_size = wp_getimagesize( $tmp_name );
 
-		if ( is_wp_error( $storage_dir ) ) {
-			return $storage_dir;
+		if ( ! is_array( $raw_size ) || empty( $raw_size[0] ) || empty( $raw_size[1] ) ) {
+			return new WP_Error(
+				'selfie_avatar_camera_image_dimensions_error',
+				__( '画像サイズを読み取れませんでした。', 'selfie-avatar-camera' )
+			);
+		}
+
+		if ( (int) $raw_size[0] > self::MAX_DIMENSION || (int) $raw_size[1] > self::MAX_DIMENSION ) {
+			return new WP_Error(
+				'selfie_avatar_camera_image_too_large',
+				__( '画像の解像度が上限を超えています。', 'selfie-avatar-camera' )
+			);
 		}
 
 		$editor = wp_get_image_editor(
@@ -341,41 +327,58 @@ class Selfie_Avatar_Camera_Photo_Storage {
 			$editor->set_quality( self::JPEG_QUALITY );
 		}
 
-		try {
-			$random_suffix = bin2hex( random_bytes( 8 ) );
-		} catch ( Exception $exception ) {
-			$random_suffix = substr( md5( wp_generate_password( 32, true, true ) ), 0, 16 );
+		if ( ! function_exists( 'wp_tempnam' ) ) {
+			require_once ABSPATH . 'wp-admin/includes/file.php';
 		}
 
-		$new_filename = sprintf( 'user-%d-%s.%s', $user_id, $random_suffix, $output_ext );
-		$dest_path    = trailingslashit( $storage_dir ) . $new_filename;
-		$saved        = $editor->save( $dest_path, $output_mime );
+		$temp_base  = wp_tempnam( 'selfie-avatar-camera' );
+		$temp_dest  = $temp_base . '.' . $output_ext;
+		$saved_path = '';
 
-		if ( is_wp_error( $saved ) || empty( $saved['path'] ) || ! is_file( $saved['path'] ) ) {
+		try {
+			$saved = $editor->save( $temp_dest, $output_mime );
+
+			if ( is_wp_error( $saved ) || empty( $saved['path'] ) || ! is_file( $saved['path'] ) ) {
+				return new WP_Error(
+					'selfie_avatar_camera_save_error',
+					__( '撮影した写真の変換に失敗しました。', 'selfie-avatar-camera' )
+				);
+			}
+
+			$saved_path = (string) $saved['path'];
+
+			// phpcs:ignore WordPress.WP.AlternativeFunctions.file_get_contents_file_get_contents -- Reading local temporary image file created by wp_get_image_editor().
+			$binary = file_get_contents( $saved_path );
+		} finally {
+			if ( '' !== $saved_path && is_file( $saved_path ) ) {
+				wp_delete_file( $saved_path );
+			}
+
+			if ( is_string( $temp_dest ) && '' !== $temp_dest && $temp_dest !== $saved_path && is_file( $temp_dest ) ) {
+				wp_delete_file( $temp_dest );
+			}
+
+			if ( is_string( $temp_base ) && '' !== $temp_base && is_file( $temp_base ) ) {
+				wp_delete_file( $temp_base );
+			}
+		}
+
+		if ( ! is_string( $binary ) || '' === $binary || strlen( $binary ) > self::MAX_FILE_SIZE ) {
 			return new WP_Error(
 				'selfie_avatar_camera_save_error',
-				__( '撮影した写真の保存に失敗しました。', 'selfie-avatar-camera' )
+				__( '撮影した写真の読み込みに失敗しました。', 'selfie-avatar-camera' )
 			);
 		}
 
-		$saved_filename = basename( (string) $saved['path'] );
+		$record = array(
+			'mime' => $output_mime,
+			// phpcs:ignore WordPress.PHP.DiscouragedPHPFunctions.obfuscation_base64_encode -- Encoding validated image binary for user meta storage.
+			'data' => base64_encode( $binary ),
+			'hash' => substr( hash( 'sha256', $binary ), 0, 16 ),
+		);
 
-		if ( ! $this->is_valid_filename( $saved_filename, $user_id ) ) {
-			wp_delete_file( (string) $saved['path'] );
-
-			return new WP_Error(
-				'selfie_avatar_camera_filename_error',
-				__( '保存ファイル名の検証に失敗しました。', 'selfie-avatar-camera' )
-			);
-		}
-
-		$old_path = $this->get_user_photo_path( $user_id );
-
-		update_user_meta( $user_id, self::META_KEY_FILE, $saved_filename );
-
-		if ( '' !== $old_path && $old_path !== $saved['path'] && is_file( $old_path ) ) {
-			wp_delete_file( $old_path );
-		}
+		update_user_meta( $user_id, self::META_KEY_PHOTO, $record );
+		delete_user_meta( $user_id, self::META_KEY_LEGACY_FILE );
 
 		$photo_url = $this->get_user_photo_url( $user_id );
 
@@ -390,7 +393,7 @@ class Selfie_Avatar_Camera_Photo_Storage {
 	}
 
 	/**
-	 * ユーザーの撮影済み写真とユーザーメタを削除する。
+	 * ユーザーの撮影済み写真メタを削除する。
 	 *
 	 * @since 1.0.0
 	 *
@@ -402,85 +405,32 @@ class Selfie_Avatar_Camera_Photo_Storage {
 			return false;
 		}
 
-		$old_path = $this->get_user_photo_path( $user_id );
-
-		delete_user_meta( $user_id, self::META_KEY_FILE );
-
-		if ( '' !== $old_path && is_file( $old_path ) ) {
-			wp_delete_file( $old_path );
-		}
+		delete_user_meta( $user_id, self::META_KEY_PHOTO );
+		delete_user_meta( $user_id, self::META_KEY_LEGACY_FILE );
 
 		return true;
 	}
 
 	/**
-	 * 専用保存ディレクトリを作成し、ディレクトリ一覧防止用のindex.phpを配置する。
+	 * リバースプロキシ配下を含め現在のリクエストがHTTPSか判定する。
 	 *
-	 * @since 1.0.0
+	 * @since 1.1.1
 	 *
-	 * @return string|WP_Error 作成済みディレクトリパス、失敗時はWP_Error。
+	 * @return bool HTTPSであればtrue。
 	 */
-	private function ensure_storage_dir(): string|WP_Error {
-		$storage_dir = $this->get_storage_dir();
-
-		if ( is_wp_error( $storage_dir ) ) {
-			return $storage_dir;
+	private function is_https_request(): bool {
+		if ( is_ssl() ) {
+			return true;
 		}
 
-		if ( ! is_dir( $storage_dir ) && ! wp_mkdir_p( $storage_dir ) ) {
-			return new WP_Error(
-				'selfie_avatar_camera_mkdir_error',
-				__( '写真保存用ディレクトリの作成に失敗しました。', 'selfie-avatar-camera' )
-			);
+		if ( isset( $_SERVER['HTTP_X_FORWARDED_PROTO'] ) && is_string( $_SERVER['HTTP_X_FORWARDED_PROTO'] ) ) {
+			$forwarded_proto = strtolower( sanitize_text_field( wp_unslash( $_SERVER['HTTP_X_FORWARDED_PROTO'] ) ) );
+
+			if ( 'https' === $forwarded_proto ) {
+				return true;
+			}
 		}
 
-		$index_file = trailingslashit( $storage_dir ) . 'index.php';
-
-		if ( ! is_file( $index_file ) ) {
-			$this->write_silence_index( $index_file );
-		}
-
-		return $storage_dir;
-	}
-
-	/**
-	 * WP_Filesystem経由でディレクトリ一覧防止用index.phpを作成する。
-	 *
-	 * @since 1.0.0
-	 *
-	 * @param string $index_file 作成先ファイルパス。
-	 * @return void
-	 */
-	private function write_silence_index( string $index_file ): void {
-		global $wp_filesystem;
-
-		if ( ! function_exists( 'WP_Filesystem' ) ) {
-			require_once ABSPATH . 'wp-admin/includes/file.php';
-		}
-
-		if ( ! WP_Filesystem() ) {
-			return;
-		}
-
-		if ( $wp_filesystem instanceof WP_Filesystem_Base ) {
-			$chmod = defined( 'FS_CHMOD_FILE' ) ? FS_CHMOD_FILE : 0644;
-			$wp_filesystem->put_contents( $index_file, "<?php\n// Silence is golden.\n", $chmod );
-		}
-	}
-
-	/**
-	 * ファイル名が本プラグインの規約（対象ユーザーID・拡張子含む）に一致するか検証する。
-	 *
-	 * @since 1.0.0
-	 * @since 1.1.0 jpgに加えてpng拡張子を許可。
-	 *
-	 * @param string $filename 検証対象ファイル名。
-	 * @param int    $user_id  期待するユーザーID。
-	 * @return bool 妥当であればtrue。
-	 */
-	private function is_valid_filename( string $filename, int $user_id ): bool {
-		$pattern = sprintf( '/^user-%d-[a-f0-9]{16}\.(jpg|png)$/', $user_id );
-
-		return 1 === preg_match( $pattern, $filename );
+		return false;
 	}
 }
