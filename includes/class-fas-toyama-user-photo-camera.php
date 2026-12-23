@@ -73,7 +73,7 @@ class Fas_Toyama_User_Photo_Camera {
 		add_action( 'show_user_profile', array( $this, 'end_profile_avatar_area' ), 1 );
 		add_action( 'edit_user_profile', array( $this, 'end_profile_avatar_area' ), 1 );
 
-		add_filter( 'pre_get_avatar_data', array( $this, 'filter_avatar_data' ), 10, 2 );
+		add_filter( 'pre_get_avatar_data', array( $this, 'filter_avatar_data' ), 99, 2 );
 		add_filter( 'user_row_actions', array( $this, 'add_user_row_action' ), 10, 2 );
 		add_filter( 'user_profile_picture_description', array( $this, 'add_profile_picture_camera_button' ), 10, 2 );
 
@@ -450,17 +450,13 @@ class Fas_Toyama_User_Photo_Camera {
 							height="<?php echo esc_attr( (string) Fas_Toyama_Photo_Storage::IMAGE_SIZE ); ?>"
 							aria-hidden="true"
 						></canvas>
-						<img
-							id="fas-toyama-camera-preview"
-							class="fas-toyama-camera-stage__preview"
-							alt="<?php esc_attr_e( '撮影した自分の写真のプレビュー', 'fas-toyama-user-photo-camera' ); ?>"
-							hidden
-						/>
 						<canvas
 							id="fas-toyama-camera-canvas"
-							class="fas-toyama-camera-stage__canvas"
+							class="fas-toyama-camera-stage__preview"
 							width="<?php echo esc_attr( (string) Fas_Toyama_Photo_Storage::IMAGE_SIZE ); ?>"
 							height="<?php echo esc_attr( (string) Fas_Toyama_Photo_Storage::IMAGE_SIZE ); ?>"
+							role="img"
+							aria-label="<?php esc_attr_e( '撮影した自分の写真のプレビュー', 'fas-toyama-user-photo-camera' ); ?>"
 							hidden
 						></canvas>
 					</div>

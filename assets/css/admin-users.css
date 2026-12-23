@@ -245,7 +245,9 @@ dialog.fas-toyama-camera-dialog::backdrop {
 
 .fas-toyama-camera-stage {
 	position: relative;
+	flex-shrink: 0;
 	inline-size: min(100%, 300px);
+	block-size: 300px;
 	aspect-ratio: 1 / 1;
 	margin-inline: auto;
 	overflow: hidden;
@@ -262,6 +264,8 @@ dialog.fas-toyama-camera-dialog::backdrop {
 
 .fas-toyama-camera-stage__video,
 .fas-toyama-camera-stage__preview {
+	position: absolute;
+	inset: 0;
 	display: block;
 	inline-size: 100%;
 	block-size: 100%;

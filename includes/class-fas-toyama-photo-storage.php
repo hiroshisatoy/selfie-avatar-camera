@@ -103,7 +103,36 @@ class Fas_Toyama_Photo_Storage {
 			return '';
 		}
 
-		return trailingslashit( $upload_dir['baseurl'] ) . self::UPLOAD_SUBDIR;
+		$base_url = trailingslashit( (string) $upload_dir['baseurl'] ) . self::UPLOAD_SUBDIR;
+
+		if ( $this->is_https_request() ) {
+			$base_url = set_url_scheme( $base_url, 'https' );
+		}
+
+		return $base_url;
+	}
+
+	/**
+	 * リバースプロキシ配下を含め現在のリクエストがHTTPSか判定する。
+	 *
+	 * @since 1.1.1
+	 *
+	 * @return bool HTTPSであればtrue。
+	 */
+	private function is_https_request(): bool {
+		if ( is_ssl() ) {
+			return true;
+		}
+
+		if ( isset( $_SERVER['HTTP_X_FORWARDED_PROTO'] ) && is_string( $_SERVER['HTTP_X_FORWARDED_PROTO'] ) ) {
+			$forwarded_proto = strtolower( sanitize_text_field( wp_unslash( $_SERVER['HTTP_X_FORWARDED_PROTO'] ) ) );
+
+			if ( 'https' === $forwarded_proto ) {
+				return true;
+			}
+		}
+
+		return false;
 	}
 
 	/**

@@ -89,7 +89,7 @@
 		const row = img.closest( 'tr' );
 
 		if ( row && row.id && 0 === row.id.indexOf( 'user-' ) ) {
-			const nameCell = row.querySelector( 'td.username strong' );
+			const nameCell = row.querySelector( '.username strong' );
 
 			if ( nameCell && nameCell.textContent ) {
 				return nameCell.textContent.trim();
@@ -326,7 +326,6 @@
 	const stageEl = dialog ? dialog.querySelector( '.fas-toyama-camera-stage' ) : null;
 	const videoEl = document.getElementById( 'fas-toyama-camera-video' );
 	const overlayEl = document.getElementById( 'fas-toyama-camera-overlay' );
-	const previewEl = document.getElementById( 'fas-toyama-camera-preview' );
 	const canvasEl = document.getElementById( 'fas-toyama-camera-canvas' );
 	const statusEl = document.getElementById( 'fas-toyama-camera-status' );
 	const pageStatusEl = document.getElementById( 'fas-toyama-page-status' );
@@ -341,7 +340,6 @@
 		! stageEl ||
 		! videoEl ||
 		! overlayEl ||
-		! previewEl ||
 		! canvasEl ||
 		! statusEl ||
 		! captureBtn ||
@@ -360,7 +358,6 @@
 	let capturedBlob = null;
 	let capturedMimeType = 'image/jpeg';
 	let hasRawCapture = false;
-	let previewObjectUrl = '';
 	let isBusy = false;
 	let hasPhoto = Boolean( config.hasPhoto );
 	let selectedFrame = 'none';
@@ -890,20 +887,13 @@
 	}
 
 	/**
-	 * 撮影プレビュー用のBlobとObjectURLを破棄する。
+	 * 撮影プレビュー用のBlobとキャンバス表示を初期化する。
 	 */
 	function clearCapturedPreview() {
 		capturedBlob = null;
 		capturedMimeType = 'image/jpeg';
 		hasRawCapture = false;
-
-		if ( previewObjectUrl ) {
-			URL.revokeObjectURL( previewObjectUrl );
-			previewObjectUrl = '';
-		}
-
-		previewEl.removeAttribute( 'src' );
-		previewEl.hidden = true;
+		canvasEl.hidden = true;
 		stageEl.classList.remove( 'is-preview-mode' );
 	}
 
@@ -923,23 +913,16 @@
 	}
 
 	/**
-	 * 撮影後プレビューモードのUI表示へ切り替える。
+	 * 撮影後プレビューモードのUI表示へ切り替える（blob URLを使わずcanvasを直接表示）。
 	 *
-	 * @param {Blob}   blob     キャプチャ済み画像Blob。
-	 * @param {string} mimeType 画像のMIMEタイプ。
+	 * @param {Blob}    blob      キャプチャ済み画像Blob。
+	 * @param {string}  mimeType  画像のMIMEタイプ。
 	 * @param {boolean} moveFocus 保存ボタンへフォーカス移動する場合は true。
 	 */
 	function showPreviewMode( blob, mimeType, moveFocus ) {
-		if ( previewObjectUrl ) {
-			URL.revokeObjectURL( previewObjectUrl );
-			previewObjectUrl = '';
-		}
-
 		capturedBlob = blob;
 		capturedMimeType = mimeType;
-		previewObjectUrl = URL.createObjectURL( blob );
-		previewEl.src = previewObjectUrl;
-		previewEl.hidden = false;
+		canvasEl.hidden = false;
 		stageEl.classList.add( 'is-preview-mode' );
 		videoEl.hidden = true;
 		overlayEl.hidden = true;
@@ -1133,9 +1116,22 @@
 				targets.push( img );
 			} );
 
+			let resolvedAvatarUrl = avatarUrl;
+
+			try {
+				const parsedUrl = new URL( avatarUrl, window.location.href );
+
+				if ( 'https:' === window.location.protocol && 'http:' === parsedUrl.protocol && parsedUrl.host === window.location.host ) {
+					parsedUrl.protocol = 'https:';
+					resolvedAvatarUrl = parsedUrl.toString();
+				}
+			} catch ( urlError ) {
+				resolvedAvatarUrl = avatarUrl;
+			}
+
 			targets.forEach( function ( img ) {
-				img.src = avatarUrl;
-				img.setAttribute( 'srcset', avatarUrl + ' 2x' );
+				img.src = resolvedAvatarUrl;
+				img.setAttribute( 'srcset', resolvedAvatarUrl + ' 2x' );
 			} );
 		}
 
@@ -1261,7 +1257,7 @@
 
 			selectedFrame = target.value || 'none';
 
-			if ( hasRawCapture && ! previewEl.hidden ) {
+			if ( hasRawCapture && ! canvasEl.hidden ) {
 				compositeCapturedFrame( selectedFrame, function ( blob, mimeType ) {
 					if ( blob ) {
 						showPreviewMode( blob, mimeType, false );
