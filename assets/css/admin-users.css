@@ -36,77 +36,65 @@
 	cursor: zoom-in;
 }
 
-/* ホバー拡大プレビュー（トップレイヤー） */
-.fas-toyama-photo-zoom {
-	padding: 10px;
+/* クリック拡大モーダル */
+dialog.fas-toyama-photo-zoom {
+	max-inline-size: min(92vw, 360px);
+	inline-size: 100%;
+	padding: 0;
 	border: 1px solid #c3c4c7;
 	border-radius: 8px;
 	background-color: #ffffff;
 	color: #1d2327;
-	box-shadow: 0 12px 32px rgba(0, 0, 0, 0.22);
-	max-inline-size: min(90vw, 260px);
+	box-shadow: 0 12px 32px rgba(0, 0, 0, 0.25);
 }
 
-[popover].fas-toyama-photo-zoom {
-	opacity: 0;
-	transform: scale(0.95);
+dialog.fas-toyama-photo-zoom:modal {
+	overscroll-behavior: contain;
 }
 
-[popover].fas-toyama-photo-zoom:popover-open {
-	opacity: 1;
-	transform: scale(1);
+dialog.fas-toyama-photo-zoom::backdrop {
+	overflow: hidden;
+	overscroll-behavior: contain;
+	background-color: rgba(0, 0, 0, 0.55);
 }
 
-@starting-style {
-	[popover].fas-toyama-photo-zoom:popover-open {
-		opacity: 0;
-		transform: scale(0.95);
-	}
+.fas-toyama-photo-zoom__inner {
+	display: flex;
+	flex-direction: column;
 }
 
-@media (prefers-reduced-motion: no-preference) {
-	[popover].fas-toyama-photo-zoom {
-		transition: opacity 0.16s ease-out, transform 0.16s ease-out, display 0.16s, overlay 0.16s;
-		transition-behavior: allow-discrete;
-	}
+.fas-toyama-photo-zoom__header {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 12px;
+	padding: 12px 16px;
+	border-bottom: 1px solid #dcdcde;
 }
 
-@supports (position-area: inline-end) {
-	.is-fas-toyama-zoom-anchor {
-		anchor-name: --fas-toyama-zoom-anchor;
-	}
-
-	[popover].fas-toyama-photo-zoom {
-		position-anchor: --fas-toyama-zoom-anchor;
-		position-area: inline-end span-block-end;
-		position-try-fallbacks: flip-inline, flip-block, flip-inline flip-block;
-		inset: auto;
-		margin: 0 0 0 12px;
-	}
-}
-
-[popover].fas-toyama-photo-zoom.is-js-positioned {
-	inset: auto;
+.fas-toyama-photo-zoom__title {
 	margin: 0;
+	padding: 0;
+	font-size: 15px;
+	font-weight: 600;
+	line-height: 1.4;
+	color: #1d2327;
+	overflow-wrap: anywhere;
 }
 
-@supports not selector(:popover-open) {
-	.fas-toyama-photo-zoom {
-		position: fixed;
-		z-index: 100001;
-		display: none;
-		opacity: 1;
-		transform: none;
-	}
-
-	.fas-toyama-photo-zoom.is-open {
-		display: block;
-	}
+.fas-toyama-photo-zoom__body {
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	gap: 10px;
+	padding: 16px;
 }
 
 .fas-toyama-photo-zoom__frame {
-	inline-size: 224px;
-	block-size: 224px;
+	flex-shrink: 0;
+	inline-size: min(100%, 280px);
+	block-size: 280px;
+	aspect-ratio: 1 / 1;
 	overflow: hidden;
 	border: 1px solid #dcdcde;
 	border-radius: 6px;
@@ -122,19 +110,12 @@
 	object-fit: cover;
 }
 
-.fas-toyama-photo-zoom__caption:empty {
-	display: none;
-}
-
-.fas-toyama-photo-zoom__caption {
-	display: block;
-	margin-top: 8px;
-	color: #1d2327;
-	font-size: 13px;
-	font-weight: 600;
-	line-height: 1.4;
+.fas-toyama-photo-zoom__hint {
+	margin: 0;
+	color: #50575e;
+	font-size: 12px;
+	line-height: 1.5;
 	text-align: center;
-	overflow-wrap: anywhere;
 }
 
 /* カメラ撮影モーダル */

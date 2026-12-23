@@ -384,32 +384,50 @@ class Fas_Toyama_User_Photo_Camera {
 	}
 
 	/**
-	 * 写真ホバー拡大表示用のトップレイヤーポップオーバーを出力する。
+	 * 写真クリック拡大表示用のネイティブdialog要素を出力する。
 	 *
 	 * @since 1.1.0
+	 * @since 1.3.0 ホバーポップオーバーからクリック起動モーダルdialogへ変更。
 	 *
 	 * @return void
 	 */
 	private function render_hover_zoom_popover(): void {
 		?>
-		<div
+		<dialog
 			id="fas-toyama-photo-zoom"
 			class="fas-toyama-photo-zoom"
-			popover="manual"
-			aria-hidden="true"
+			closedby="any"
+			aria-labelledby="fas-toyama-photo-zoom-title"
 		>
-			<div class="fas-toyama-photo-zoom__frame">
-				<img
-					id="fas-toyama-photo-zoom-image"
-					class="fas-toyama-photo-zoom__image"
-					alt=""
-				/>
+			<div class="fas-toyama-photo-zoom__inner">
+				<header class="fas-toyama-photo-zoom__header">
+					<h1 id="fas-toyama-photo-zoom-title" class="fas-toyama-photo-zoom__title">
+						<?php esc_html_e( 'プロフィール写真', 'fas-toyama-user-photo-camera' ); ?>
+					</h1>
+					<button
+						type="button"
+						class="fas-toyama-camera-dialog__close"
+						data-fas-toyama-zoom-close
+						aria-label="<?php esc_attr_e( '閉じる', 'fas-toyama-user-photo-camera' ); ?>"
+						autofocus
+					>
+						<span aria-hidden="true">&times;</span>
+					</button>
+				</header>
+				<div class="fas-toyama-photo-zoom__body">
+					<div class="fas-toyama-photo-zoom__frame">
+						<img
+							id="fas-toyama-photo-zoom-image"
+							class="fas-toyama-photo-zoom__image"
+							alt="<?php esc_attr_e( '拡大したプロフィール写真', 'fas-toyama-user-photo-camera' ); ?>"
+						/>
+					</div>
+					<p class="fas-toyama-photo-zoom__hint">
+						<?php esc_html_e( '画像を右クリックして保存できます。', 'fas-toyama-user-photo-camera' ); ?>
+					</p>
+				</div>
 			</div>
-			<span
-				id="fas-toyama-photo-zoom-caption"
-				class="fas-toyama-photo-zoom__caption"
-			></span>
-		</div>
+		</dialog>
 		<?php
 	}
 

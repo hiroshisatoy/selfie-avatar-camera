@@ -10,25 +10,48 @@
 	const i18n = config.i18n || {};
 	const imageSize = Number( config.imageSize ) || 256;
 
+	/**
+	 * closedby="any" 非対応ブラウザ向けライトディスミスフォールバックを付与する。
+	 *
+	 * @param {HTMLDialogElement} dialogEl   対象dialog要素。
+	 * @param {Function}          canDismiss 閉じてよいか判定する関数。
+	 */
+	function attachLightDismissFallback( dialogEl, canDismiss ) {
+		if ( 'closedBy' in HTMLDialogElement.prototype ) {
+			return;
+		}
+
+		let pressedOutside = false;
+
+		const isOutsideDialog = function ( pointerEvent ) {
+			const rect = dialogEl.getBoundingClientRect();
+			return (
+				pointerEvent.clientX < rect.left ||
+				pointerEvent.clientX > rect.right ||
+				pointerEvent.clientY < rect.top ||
+				pointerEvent.clientY > rect.bottom
+			);
+		};
+
+		dialogEl.addEventListener( 'pointerdown', function ( pointerEvent ) {
+			pressedOutside = 0 === pointerEvent.button && isOutsideDialog( pointerEvent );
+		} );
+
+		dialogEl.addEventListener( 'pointerup', function ( pointerEvent ) {
+			if ( pressedOutside && 0 === pointerEvent.button && isOutsideDialog( pointerEvent ) && canDismiss() ) {
+				dialogEl.close( 'dismiss' );
+			}
+			pressedOutside = false;
+		} );
+	}
+
 	/* =========================================================================
-	 * ホバー時の写真拡大プレビュー（ユーザー一覧・プロフィール画面共通）
+	 * クリック時の写真拡大モーダル（ユーザー一覧・プロフィール画面共通）
 	 * ========================================================================= */
-	const zoomPopover = document.getElementById( 'fas-toyama-photo-zoom' );
+	const zoomDialog = document.getElementById( 'fas-toyama-photo-zoom' );
 	const zoomImage = document.getElementById( 'fas-toyama-photo-zoom-image' );
-	const zoomCaption = document.getElementById( 'fas-toyama-photo-zoom-caption' );
-
-	const supportsPopoverApi =
-		Boolean( zoomPopover ) &&
-		'function' === typeof zoomPopover.showPopover &&
-		'function' === typeof zoomPopover.hidePopover;
-	const supportsAnchorPosition =
-		'undefined' !== typeof CSS &&
-		'function' === typeof CSS.supports &&
-		CSS.supports( 'position-area: inline-end' );
-
-	let activeZoomTarget = null;
-	let zoomHideTimer = 0;
-	let zoomContextMenuPinned = false;
+	const zoomTitle = document.getElementById( 'fas-toyama-photo-zoom-title' );
+	const defaultZoomTitle = zoomTitle ? zoomTitle.textContent.trim() : '';
 
 	/**
 	 * 拡大対象となるアバター画像か判定する。
@@ -113,110 +136,27 @@
 	}
 
 	/**
-	 * Anchor Positioning 非対応ブラウザ向けに拡大カードの座標を計算して配置する。
-	 *
-	 * @param {HTMLImageElement} anchorImg 基準となるアバター画像要素。
-	 */
-	function positionZoomFallback( anchorImg ) {
-		if ( ! zoomPopover ) {
-			return;
-		}
-
-		const gap = 12;
-		const margin = 12;
-		const anchorRect = anchorImg.getBoundingClientRect();
-		const cardWidth = zoomPopover.offsetWidth || 246;
-		const cardHeight = zoomPopover.offsetHeight || 276;
-
-		let left = anchorRect.right + gap;
-
-		if ( left + cardWidth > window.innerWidth - margin ) {
-			left = anchorRect.left - cardWidth - gap;
-		}
-
-		if ( left < margin ) {
-			left = Math.max( margin, Math.min( anchorRect.left, window.innerWidth - cardWidth - margin ) );
-		}
-
-		let top = anchorRect.top;
-
-		if ( top + cardHeight > window.innerHeight - margin ) {
-			top = window.innerHeight - cardHeight - margin;
-		}
-
-		if ( top < margin ) {
-			top = margin;
-		}
-
-		zoomPopover.classList.add( 'is-js-positioned' );
-		zoomPopover.style.left = Math.round( left ) + 'px';
-		zoomPopover.style.top = Math.round( top ) + 'px';
-	}
-
-	/**
-	 * 拡大プレビューの非表示予約を解除する。
-	 */
-	function cancelZoomHide() {
-		if ( zoomHideTimer ) {
-			window.clearTimeout( zoomHideTimer );
-			zoomHideTimer = 0;
-		}
-	}
-
-	/**
-	 * 拡大プレビューを即座に閉じる。
+	 * 拡大モーダルを閉じる。
 	 */
 	function hidePhotoZoom() {
-		cancelZoomHide();
-		zoomContextMenuPinned = false;
-
-		if ( activeZoomTarget ) {
-			activeZoomTarget.classList.remove( 'is-fas-toyama-zoom-anchor' );
-			activeZoomTarget = null;
-		}
-
-		if ( ! zoomPopover ) {
-			return;
-		}
-
-		if ( supportsPopoverApi ) {
-			try {
-				if ( zoomPopover.matches( ':popover-open' ) ) {
-					zoomPopover.hidePopover();
-				}
-			} catch ( error ) {
-				// すでに閉じている場合は無視する。
-			}
-		} else {
-			zoomPopover.classList.remove( 'is-open' );
+		if ( zoomDialog && zoomDialog.open ) {
+			zoomDialog.close( 'close' );
 		}
 	}
 
 	/**
-	 * ポインター移動時のちらつきを防ぐため、わずかな猶予を設けて閉じる。
-	 */
-	function scheduleZoomHide() {
-		if ( zoomContextMenuPinned ) {
-			return;
-		}
-
-		cancelZoomHide();
-		zoomHideTimer = window.setTimeout( hidePhotoZoom, 120 );
-	}
-
-	/**
-	 * 指定されたアバター画像を拡大プレビュー表示する。
+	 * クリックされたアバター画像をモーダルで拡大表示する。
 	 *
 	 * @param {HTMLImageElement} img 対象アバター画像。
 	 */
 	function showPhotoZoom( img ) {
-		if ( ! zoomPopover || ! zoomImage ) {
+		if ( ! zoomDialog || ! zoomImage || zoomDialog.open ) {
 			return;
 		}
 
-		const dialogEl = document.getElementById( 'fas-toyama-camera-dialog' );
+		const cameraDialogEl = document.getElementById( 'fas-toyama-camera-dialog' );
 
-		if ( dialogEl && dialogEl.open ) {
+		if ( cameraDialogEl && cameraDialogEl.open ) {
 			return;
 		}
 
@@ -226,127 +166,47 @@
 			return;
 		}
 
-		cancelZoomHide();
-
-		if ( activeZoomTarget && activeZoomTarget !== img ) {
-			activeZoomTarget.classList.remove( 'is-fas-toyama-zoom-anchor' );
-		}
-
-		activeZoomTarget = img;
+		const caption = resolveZoomCaption( img );
 		zoomImage.src = zoomUrl;
+		zoomImage.alt = caption || defaultZoomTitle;
 
-		if ( zoomCaption ) {
-			zoomCaption.textContent = resolveZoomCaption( img );
+		if ( zoomTitle ) {
+			zoomTitle.textContent = caption || defaultZoomTitle;
 		}
 
-		if ( supportsAnchorPosition ) {
-			zoomPopover.classList.remove( 'is-js-positioned' );
-			zoomPopover.style.left = '';
-			zoomPopover.style.top = '';
-			img.classList.add( 'is-fas-toyama-zoom-anchor' );
-		}
-
-		if ( supportsPopoverApi ) {
-			try {
-				if ( ! zoomPopover.matches( ':popover-open' ) ) {
-					zoomPopover.showPopover();
-				}
-			} catch ( error ) {
-				zoomPopover.classList.add( 'is-open' );
-			}
-		} else {
-			zoomPopover.classList.add( 'is-open' );
-		}
-
-		if ( ! supportsAnchorPosition ) {
-			positionZoomFallback( img );
-		}
+		zoomDialog.showModal();
 	}
 
-	if ( zoomPopover && zoomImage ) {
-		document.addEventListener( 'pointerover', function ( event ) {
-			if ( 'touch' === event.pointerType ) {
-				return;
-			}
-
+	if ( zoomDialog && zoomImage ) {
+		document.addEventListener( 'click', function ( event ) {
 			const avatar = findZoomableAvatar( event.target );
 
 			if ( avatar ) {
+				event.preventDefault();
 				showPhotoZoom( avatar );
-			}
-		} );
-
-		document.addEventListener( 'pointerout', function ( event ) {
-			if ( 'touch' === event.pointerType ) {
-				return;
-			}
-
-			const avatar = findZoomableAvatar( event.target );
-
-			if ( ! avatar ) {
-				return;
-			}
-
-			const related = event.relatedTarget;
-
-			if ( related instanceof Node && ( avatar.contains( related ) || zoomPopover.contains( related ) ) ) {
-				return;
-			}
-
-			scheduleZoomHide();
-		} );
-
-		zoomPopover.addEventListener( 'pointerenter', cancelZoomHide );
-		zoomPopover.addEventListener( 'contextmenu', function () {
-			zoomContextMenuPinned = true;
-			cancelZoomHide();
-		} );
-		zoomPopover.addEventListener( 'pointerleave', function ( event ) {
-			const related = event.relatedTarget;
-
-			if ( related instanceof Node && activeZoomTarget && activeZoomTarget.contains( related ) ) {
-				return;
-			}
-
-			scheduleZoomHide();
-		} );
-
-		document.addEventListener( 'pointerdown', function ( event ) {
-			if ( ! zoomContextMenuPinned ) {
 				return;
 			}
 
 			const target = event.target;
 
-			if ( target instanceof Node && zoomPopover.contains( target ) ) {
-				return;
-			}
+			if ( target instanceof Element ) {
+				const closeTrigger = target.closest( '[data-fas-toyama-zoom-close]' );
 
-			hidePhotoZoom();
-		} );
-
-		window.addEventListener( 'blur', function () {
-			if ( zoomContextMenuPinned ) {
-				zoomContextMenuPinned = false;
-			}
-		} );
-
-		// WCAG 1.4.13: Escapeキーでホバー中も即座に拡大プレビューを閉じられるようにする。
-		document.addEventListener( 'keydown', function ( event ) {
-			if ( 'Escape' === event.key && activeZoomTarget ) {
-				hidePhotoZoom();
-			}
-		} );
-
-		window.addEventListener(
-			'scroll',
-			function () {
-				if ( activeZoomTarget && ! supportsAnchorPosition ) {
-					hidePhotoZoom();
+				if ( closeTrigger && zoomDialog.contains( closeTrigger ) ) {
+					event.preventDefault();
+					zoomDialog.close( 'close' );
 				}
-			},
-			true
-		);
+			}
+		} );
+
+		zoomDialog.addEventListener( 'close', function () {
+			zoomImage.removeAttribute( 'src' );
+			zoomDialog.returnValue = '';
+		} );
+
+		attachLightDismissFallback( zoomDialog, function () {
+			return true;
+		} );
 	}
 
 	/* =========================================================================
@@ -1466,30 +1326,9 @@
 	} );
 
 	// closedby="any" 非対応ブラウザ向けライトディスミスフォールバック。
-	if ( ! ( 'closedBy' in HTMLDialogElement.prototype ) ) {
-		let pressedOutside = false;
-
-		const isOutsideDialog = function ( pointerEvent ) {
-			const rect = dialog.getBoundingClientRect();
-			return (
-				pointerEvent.clientX < rect.left ||
-				pointerEvent.clientX > rect.right ||
-				pointerEvent.clientY < rect.top ||
-				pointerEvent.clientY > rect.bottom
-			);
-		};
-
-		dialog.addEventListener( 'pointerdown', function ( pointerEvent ) {
-			pressedOutside = isOutsideDialog( pointerEvent );
-		} );
-
-		dialog.addEventListener( 'pointerup', function ( pointerEvent ) {
-			if ( pressedOutside && isOutsideDialog( pointerEvent ) && ! isBusy ) {
-				dialog.close( 'dismiss' );
-			}
-			pressedOutside = false;
-		} );
-	}
+	attachLightDismissFallback( dialog, function () {
+		return ! isBusy;
+	} );
 
 	window.addEventListener( 'pagehide', stopCamera );
 }() );
