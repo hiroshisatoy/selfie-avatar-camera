@@ -1,0 +1,190 @@
+.fas-toyama-toolbar-actions {
+	display: flex;
+	align-items: center;
+	gap: 8px;
+}
+
+.fas-toyama-page-status:empty {
+	display: none;
+}
+
+.fas-toyama-page-status {
+	color: #1d2327;
+	font-size: 13px;
+	font-weight: 500;
+}
+
+.fas-toyama-row-camera-button {
+	vertical-align: baseline;
+}
+
+dialog.fas-toyama-camera-dialog {
+	max-inline-size: min(92vw, 440px);
+	inline-size: 100%;
+	padding: 0;
+	border: 1px solid #c3c4c7;
+	border-radius: 6px;
+	background-color: #ffffff;
+	color: #1d2327;
+	box-shadow: 0 12px 32px rgba(0, 0, 0, 0.25);
+}
+
+dialog.fas-toyama-camera-dialog:modal {
+	overscroll-behavior: contain;
+}
+
+dialog.fas-toyama-camera-dialog::backdrop {
+	overflow: hidden;
+	overscroll-behavior: contain;
+	background-color: rgba(0, 0, 0, 0.55);
+}
+
+.fas-toyama-camera-dialog [hidden] {
+	display: none !important;
+}
+
+.fas-toyama-camera-dialog__inner {
+	display: flex;
+	flex-direction: column;
+}
+
+.fas-toyama-camera-dialog__header {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 12px;
+	padding: 14px 18px;
+	border-bottom: 1px solid #dcdcde;
+}
+
+.fas-toyama-camera-dialog__title {
+	margin: 0;
+	padding: 0;
+	font-size: 16px;
+	font-weight: 600;
+	line-height: 1.4;
+	color: #1d2327;
+}
+
+.fas-toyama-camera-dialog__close {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	min-inline-size: 36px;
+	min-block-size: 36px;
+	padding: 0;
+	border: 1px solid transparent;
+	border-radius: 4px;
+	background: transparent;
+	color: #50575e;
+	font-size: 22px;
+	line-height: 1;
+	cursor: pointer;
+}
+
+.fas-toyama-camera-dialog__close:hover {
+	color: #1d2327;
+	background-color: #f0f0f1;
+}
+
+.fas-toyama-camera-dialog__close:focus-visible,
+.fas-toyama-camera-dialog .button:focus-visible,
+.fas-toyama-open-camera-button:focus-visible,
+.fas-toyama-row-camera-button:focus-visible {
+	outline: 2px solid #2271b1;
+	outline-offset: 2px;
+}
+
+.fas-toyama-camera-dialog__body {
+	display: flex;
+	flex-direction: column;
+	gap: 12px;
+	padding: 18px;
+}
+
+.fas-toyama-camera-dialog__status:empty {
+	display: none;
+}
+
+.fas-toyama-camera-dialog__status {
+	margin: 0;
+	padding: 8px 12px;
+	border-left: 4px solid #2271b1;
+	background-color: #f0f6fc;
+	color: #1d2327;
+	font-size: 13px;
+	line-height: 1.5;
+}
+
+.fas-toyama-camera-dialog__status.is-error {
+	border-left-color: #d63638;
+	background-color: #fcf0f1;
+	color: #8a2424;
+}
+
+.fas-toyama-camera-dialog__status.is-success {
+	border-left-color: #00a32a;
+	background-color: #edfaef;
+	color: #1d2327;
+}
+
+.fas-toyama-camera-stage {
+	position: relative;
+	inline-size: min(100%, 300px);
+	aspect-ratio: 1 / 1;
+	margin-inline: auto;
+	overflow: hidden;
+	border: 1px solid #c3c4c7;
+	border-radius: 4px;
+	background-color: #1d2327;
+}
+
+.fas-toyama-camera-stage__video,
+.fas-toyama-camera-stage__preview {
+	display: block;
+	inline-size: 100%;
+	block-size: 100%;
+	object-fit: cover;
+}
+
+.fas-toyama-camera-stage__video {
+	transform: scaleX(-1);
+}
+
+.fas-toyama-camera-dialog__hint {
+	margin: 0;
+	color: #50575e;
+	font-size: 12px;
+	line-height: 1.5;
+	text-align: center;
+}
+
+.fas-toyama-camera-dialog__footer {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	justify-content: space-between;
+	gap: 10px;
+	padding: 14px 18px;
+	border-top: 1px solid #dcdcde;
+	background-color: #f6f7f7;
+}
+
+.fas-toyama-camera-dialog__actions-primary,
+.fas-toyama-camera-dialog__actions-secondary {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 8px;
+}
+
+@media (pointer: coarse) {
+	.fas-toyama-camera-dialog__close {
+		min-inline-size: 44px;
+		min-block-size: 44px;
+	}
+
+	.fas-toyama-camera-dialog__footer .button {
+		min-block-size: 40px;
+	}
+}

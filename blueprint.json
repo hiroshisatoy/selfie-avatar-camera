@@ -1,0 +1,39 @@
+{
+	"$schema": "https://playground.wordpress.net/blueprint-schema.json",
+	"meta": {
+		"title": "FAS Toyama User Photo Camera",
+		"description": "ユーザー一覧画面のアイコンをその場でカメラ撮影した自分の写真に変更できる WordPress プラグインの検証環境",
+		"author": "hiroshisatoy"
+	},
+	"landingPage": "/wp-admin/users.php",
+	"preferredVersions": {
+		"php": "8.3",
+		"wp": "7.2"
+	},
+	"features": {
+		"networking": true
+	},
+	"steps": [
+		{
+			"step": "setSiteLanguage",
+			"language": "ja"
+		},
+		{
+			"step": "installPlugin",
+			"pluginData": {
+				"resource": "git:directory",
+				"url": "https://github.com/hiroshisatoy/fas-toyama-user-photo-camera",
+				"ref": "main",
+				"refType": "branch",
+				"path": "/"
+			},
+			"options": {
+				"activate": true,
+				"targetFolderName": "fas-toyama-user-photo-camera"
+			}
+		},
+		{
+			"step": "login"
+		}
+	]
+}
