@@ -113,6 +113,14 @@ class Fas_Toyama_User_Photo_Camera {
 					>
 						<?php echo esc_html( $button_label ); ?>
 					</button>
+					<button
+						type="button"
+						class="button button-link-delete fas-toyama-reset-photo-button"
+						data-fas-toyama-reset-photo
+						<?php echo $has_photo ? '' : 'hidden'; ?>
+					>
+						<?php esc_html_e( '写真をリセット', 'fas-toyama-user-photo-camera' ); ?>
+					</button>
 					<span
 						id="fas-toyama-page-status"
 						class="fas-toyama-page-status"
@@ -222,6 +230,13 @@ class Fas_Toyama_User_Photo_Camera {
 			esc_html( $label )
 		);
 
+		if ( $has_photo ) {
+			$actions['fas_toyama_reset'] = sprintf(
+				'<button type="button" class="button-link button-link-delete fas-toyama-row-reset-button" data-fas-toyama-reset-photo>%s</button>',
+				esc_html__( '写真をリセット', 'fas-toyama-user-photo-camera' )
+			);
+		}
+
 		return $actions;
 	}
 
@@ -250,9 +265,12 @@ class Fas_Toyama_User_Photo_Camera {
 			? __( '自分の写真を撮り直す', 'fas-toyama-user-photo-camera' )
 			: __( '自分の写真を撮影', 'fas-toyama-user-photo-camera' );
 
-		$controls = sprintf(
-			'<span class="fas-toyama-profile-controls"><button type="button" class="button fas-toyama-open-camera-button" data-fas-toyama-open-camera>%s</button><span id="fas-toyama-page-status" class="fas-toyama-page-status" role="status" aria-live="polite"></span></span>',
-			esc_html( $button_label )
+		$reset_hidden = $has_photo ? '' : ' hidden';
+		$controls     = sprintf(
+			'<span class="fas-toyama-profile-controls"><button type="button" class="button fas-toyama-open-camera-button" data-fas-toyama-open-camera>%1$s</button><button type="button" class="button button-link-delete fas-toyama-reset-photo-button" data-fas-toyama-reset-photo%2$s>%3$s</button><span id="fas-toyama-page-status" class="fas-toyama-page-status" role="status" aria-live="polite"></span></span>',
+			esc_html( $button_label ),
+			$reset_hidden,
+			esc_html__( '写真をリセット', 'fas-toyama-user-photo-camera' )
 		);
 
 		if ( '' === $description ) {
@@ -321,11 +339,12 @@ class Fas_Toyama_User_Photo_Camera {
 				'toolbarRetake'    => __( '自分の写真を撮り直す', 'fas-toyama-user-photo-camera' ),
 				'rowTake'          => __( '写真を撮る', 'fas-toyama-user-photo-camera' ),
 				'rowRetake'        => __( '写真を撮り直す', 'fas-toyama-user-photo-camera' ),
+				'resetLabel'       => __( '写真をリセット', 'fas-toyama-user-photo-camera' ),
 				'cameraStarting'   => __( 'カメラを起動しています...', 'fas-toyama-user-photo-camera' ),
 				'cameraReady'      => __( 'カメラの準備ができました。フレームを選んで「撮影する」を押してください。', 'fas-toyama-user-photo-camera' ),
 				'previewReady'     => __( 'この写真でよければ「この写真を保存」を押してください。', 'fas-toyama-user-photo-camera' ),
 				'saving'           => __( '保存しています...', 'fas-toyama-user-photo-camera' ),
-				'deleting'         => __( '元のアイコンに戻しています...', 'fas-toyama-user-photo-camera' ),
+				'deleting'         => __( '写真をリセットしています...', 'fas-toyama-user-photo-camera' ),
 				'insecureContext'  => __( 'カメラは HTTPS または localhost 環境でのみ利用できます。', 'fas-toyama-user-photo-camera' ),
 				'unsupported'      => __( 'このブラウザはカメラ撮影に対応していません。', 'fas-toyama-user-photo-camera' ),
 				'permissionDenied' => __( 'カメラの使用が許可されませんでした。ブラウザのカメラ権限（埋め込み表示の場合はiframeの許可設定）を確認してください。', 'fas-toyama-user-photo-camera' ),
@@ -334,7 +353,7 @@ class Fas_Toyama_User_Photo_Camera {
 				'cameraFailed'     => __( 'カメラの起動に失敗しました。環境を確認してもう一度お試しください。', 'fas-toyama-user-photo-camera' ),
 				'captureFailed'    => __( '写真のキャプチャに失敗しました。もう一度撮影してください。', 'fas-toyama-user-photo-camera' ),
 				'saveFailed'       => __( '写真の保存に失敗しました。時間をおいて再度お試しください。', 'fas-toyama-user-photo-camera' ),
-				'deleteFailed'     => __( '元のアイコンに戻せませんでした。時間をおいて再度お試しください。', 'fas-toyama-user-photo-camera' ),
+				'deleteFailed'     => __( '写真のリセットに失敗しました。時間をおいて再度お試しください。', 'fas-toyama-user-photo-camera' ),
 			),
 		);
 
@@ -521,9 +540,10 @@ class Fas_Toyama_User_Photo_Camera {
 							type="button"
 							class="button button-link-delete"
 							id="fas-toyama-delete-button"
+							data-fas-toyama-reset-photo
 							<?php echo $has_photo ? '' : 'hidden'; ?>
 						>
-							<?php esc_html_e( '元のアイコンに戻す', 'fas-toyama-user-photo-camera' ); ?>
+							<?php esc_html_e( '写真をリセット', 'fas-toyama-user-photo-camera' ); ?>
 						</button>
 						<button
 							type="button"

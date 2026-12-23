@@ -162,7 +162,7 @@ class Fas_Toyama_Ajax_Handler {
 			array(
 				'avatarUrl' => is_string( $default_avatar_url ) ? esc_url_raw( $default_avatar_url ) : '',
 				'hasPhoto'  => false,
-				'message'   => __( '撮影した写真を削除し、元のアイコンに戻しました。', 'fas-toyama-user-photo-camera' ),
+				'message'   => __( '写真をリセットし、元のアイコンに戻しました。', 'fas-toyama-user-photo-camera' ),
 			)
 		);
 	}

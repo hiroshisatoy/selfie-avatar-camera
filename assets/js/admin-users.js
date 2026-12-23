@@ -855,7 +855,11 @@
 		retakeBtn.disabled = busy;
 		deleteBtn.disabled = busy;
 		saveBtn.setAttribute( 'aria-busy', busy ? 'true' : 'false' );
-		deleteBtn.setAttribute( 'aria-busy', busy ? 'true' : 'false' );
+
+		document.querySelectorAll( '[data-fas-toyama-reset-photo]' ).forEach( function ( button ) {
+			button.disabled = busy;
+			button.setAttribute( 'aria-busy', busy ? 'true' : 'false' );
+		} );
 
 		if ( framePicker ) {
 			framePicker.querySelectorAll( 'input[type="radio"]' ).forEach( function ( input ) {
@@ -1090,6 +1094,65 @@
 	}
 
 	/**
+	 * ユーザー一覧の自分の行アクションにある「写真をリセット」リンクを同期する。
+	 *
+	 * @param {boolean} nextHasPhoto 写真設定済みかどうか。
+	 */
+	function syncRowResetAction( nextHasPhoto ) {
+		if ( ! config.currentUserId ) {
+			return;
+		}
+
+		const userRow = document.getElementById( 'user-' + String( config.currentUserId ) );
+
+		if ( ! userRow ) {
+			return;
+		}
+
+		const rowActions = userRow.querySelector( '.row-actions' );
+
+		if ( ! rowActions ) {
+			return;
+		}
+
+		const existingResetSpan = rowActions.querySelector( '.fas_toyama_reset' );
+		const cameraSpan = rowActions.querySelector( '.fas_toyama_camera' );
+
+		if ( nextHasPhoto ) {
+			if ( existingResetSpan || ! cameraSpan ) {
+				return;
+			}
+
+			if ( ! /\|\s*$/.test( cameraSpan.textContent || '' ) ) {
+				cameraSpan.appendChild( document.createTextNode( ' | ' ) );
+			}
+
+			const resetSpan = document.createElement( 'span' );
+			resetSpan.className = 'fas_toyama_reset';
+
+			const resetBtn = document.createElement( 'button' );
+			resetBtn.type = 'button';
+			resetBtn.className = 'button-link button-link-delete fas-toyama-row-reset-button';
+			resetBtn.setAttribute( 'data-fas-toyama-reset-photo', '' );
+			resetBtn.textContent = i18n.resetLabel || '';
+
+			resetSpan.appendChild( resetBtn );
+			cameraSpan.insertAdjacentElement( 'afterend', resetSpan );
+		} else if ( existingResetSpan ) {
+			const prevSpan = existingResetSpan.previousElementSibling;
+			existingResetSpan.remove();
+
+			if ( prevSpan && ! prevSpan.nextElementSibling ) {
+				const lastNode = prevSpan.lastChild;
+
+				if ( lastNode && Node.TEXT_NODE === lastNode.nodeType ) {
+					lastNode.textContent = ( lastNode.textContent || '' ).replace( /\s*\|\s*$/, '' );
+				}
+			}
+		}
+	}
+
+	/**
 	 * ユーザー一覧画面およびプロフィール画面のアイコン画像とボタン文言を即時更新する。
 	 *
 	 * @param {string}  avatarUrl    更新後のアバターURL。
@@ -1098,6 +1161,12 @@
 	function updateAvatarUi( avatarUrl, nextHasPhoto ) {
 		hasPhoto = Boolean( nextHasPhoto );
 		deleteBtn.hidden = ! hasPhoto;
+
+		document.querySelectorAll( '.fas-toyama-reset-photo-button' ).forEach( function ( button ) {
+			button.hidden = ! hasPhoto;
+		} );
+
+		syncRowResetAction( hasPhoto );
 
 		if ( avatarUrl ) {
 			const targets = [];
@@ -1190,15 +1259,20 @@
 	}
 
 	/**
-	 * 撮影済み写真を削除してデフォルトアイコンへ戻す。
+	 * 撮影済み写真をリセットしてデフォルトアイコンへ戻す。
 	 */
 	async function deletePhoto() {
 		if ( isBusy || ! hasPhoto ) {
 			return;
 		}
 
+		const wasDialogOpen = dialog.open;
+
 		setBusy( true );
-		setStatus( i18n.deleting || '', 'info', false );
+
+		if ( wasDialogOpen ) {
+			setStatus( i18n.deleting || '', 'info', false );
+		}
 
 		const formData = new FormData();
 		formData.append( 'action', config.deleteAction );
@@ -1217,16 +1291,30 @@
 					payload && payload.data && payload.data.message
 						? payload.data.message
 						: i18n.deleteFailed || '';
-				setStatus( errorMessage, 'error', true );
+
+				if ( wasDialogOpen ) {
+					setStatus( errorMessage, 'error', true );
+				} else {
+					setPageStatus( errorMessage );
+				}
+
 				return;
 			}
 
 			const data = payload.data || {};
 			updateAvatarUi( data.avatarUrl || '', false );
-			dialog.close( 'deleted' );
+
+			if ( dialog.open ) {
+				dialog.close( 'deleted' );
+			}
+
 			setPageStatus( data.message || '' );
 		} catch ( error ) {
-			setStatus( i18n.deleteFailed || '', 'error', true );
+			if ( wasDialogOpen ) {
+				setStatus( i18n.deleteFailed || '', 'error', true );
+			} else {
+				setPageStatus( i18n.deleteFailed || '' );
+			}
 		} finally {
 			setBusy( false );
 		}
@@ -1269,7 +1357,7 @@
 		} );
 	}
 
-	// 撮影モーダル起動ボタン（ツールバー・自分の行アクション・プロフィール写真欄）。
+	// 撮影モーダル起動・閉じる・写真リセットボタンのクリック処理。
 	document.addEventListener( 'click', function ( event ) {
 		const target = event.target;
 
@@ -1282,6 +1370,14 @@
 		if ( openTrigger ) {
 			event.preventDefault();
 			openDialog();
+			return;
+		}
+
+		const resetTrigger = target.closest( '[data-fas-toyama-reset-photo]' );
+
+		if ( resetTrigger ) {
+			event.preventDefault();
+			deletePhoto();
 			return;
 		}
 
@@ -1300,7 +1396,6 @@
 			startCamera();
 		}
 	} );
-	deleteBtn.addEventListener( 'click', deletePhoto );
 
 	// モーダル終了時はカメラ停止・一時データ破棄・returnValue初期化を必ず行う。
 	dialog.addEventListener( 'close', function () {
