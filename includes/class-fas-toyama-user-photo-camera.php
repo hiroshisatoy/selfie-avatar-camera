@@ -1,6 +1,6 @@
 <?php
 /**
- * ユーザー一覧画面のフック統合・UI出力クラス。
+ * ユーザー一覧・プロフィール画面のフック統合・UI出力クラス。
  *
  * @package Fas_Toyama_User_Photo_Camera
  * @since   1.0.0
@@ -11,7 +11,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 }
 
 /**
- * ユーザー一覧画面のアイコン差し替えおよび撮影モーダルを制御するメインクラス。
+ * ユーザー一覧およびプロフィール画面のアイコン差し替え・撮影モーダル・ホバー拡大を制御するメインクラス。
  *
  * @since 1.0.0
  */
@@ -34,12 +34,12 @@ class Fas_Toyama_User_Photo_Camera {
 	private Fas_Toyama_Ajax_Handler $ajax_handler;
 
 	/**
-	 * ユーザー一覧テーブル描画中フラグ。
+	 * アバター差し替え対象エリア（ユーザー一覧テーブルまたはプロフィール画面フォーム）描画中フラグ。
 	 *
 	 * @since 1.0.0
 	 * @var bool
 	 */
-	private bool $in_users_table = false;
+	private bool $in_avatar_area = false;
 
 	/**
 	 * コンストラクタ。
@@ -61,6 +61,7 @@ class Fas_Toyama_User_Photo_Camera {
 	 * 各種WordPressフックを登録する。
 	 *
 	 * @since 1.0.0
+	 * @since 1.1.0 プロフィール画面・ホバー拡大用のフックを追加。
 	 *
 	 * @return void
 	 */
@@ -68,10 +69,18 @@ class Fas_Toyama_User_Photo_Camera {
 		$this->ajax_handler->register();
 
 		add_action( 'manage_users_extra_tablenav', array( $this, 'handle_users_tablenav' ), 10, 1 );
-		add_filter( 'pre_get_avatar_data', array( $this, 'filter_users_list_avatar' ), 10, 2 );
+		add_action( 'user_edit_form_tag', array( $this, 'start_profile_avatar_area' ) );
+		add_action( 'show_user_profile', array( $this, 'end_profile_avatar_area' ), 1 );
+		add_action( 'edit_user_profile', array( $this, 'end_profile_avatar_area' ), 1 );
+
+		add_filter( 'pre_get_avatar_data', array( $this, 'filter_avatar_data' ), 10, 2 );
 		add_filter( 'user_row_actions', array( $this, 'add_user_row_action' ), 10, 2 );
+		add_filter( 'user_profile_picture_description', array( $this, 'add_profile_picture_camera_button' ), 10, 2 );
+
 		add_action( 'admin_enqueue_scripts', array( $this, 'enqueue_admin_assets' ) );
-		add_action( 'admin_footer-users.php', array( $this, 'render_camera_dialog' ) );
+		add_action( 'admin_footer-users.php', array( $this, 'render_footer_overlays' ) );
+		add_action( 'admin_footer-profile.php', array( $this, 'render_footer_overlays' ) );
+		add_action( 'admin_footer-user-edit.php', array( $this, 'render_footer_overlays' ) );
 	}
 
 	/**
@@ -88,9 +97,9 @@ class Fas_Toyama_User_Photo_Camera {
 		}
 
 		if ( 'top' === $which ) {
-			$this->in_users_table = true;
+			$this->in_avatar_area = true;
 
-			if ( is_user_logged_in() && current_user_can( 'list_users' ) ) {
+			if ( $this->current_user_can_manage_own_photo() && current_user_can( 'list_users' ) ) {
 				$has_photo    = $this->storage->has_user_photo( get_current_user_id() );
 				$button_label = $has_photo
 					? __( '自分の写真を撮り直す', 'fas-toyama-user-photo-camera' )
@@ -118,21 +127,50 @@ class Fas_Toyama_User_Photo_Camera {
 		}
 
 		if ( 'bottom' === $which ) {
-			$this->in_users_table = false;
+			$this->in_avatar_area = false;
 		}
 	}
 
 	/**
-	 * ユーザー一覧テーブル描画中のみ、撮影済み写真のURLへアバターを差し替える。
+	 * プロフィール画面フォーム開始時にアバター差し替えフラグを有効化する。
+	 *
+	 * 管理バーのアバターには影響させず、プロフィール写真欄のみ差し替えるために使用する。
+	 *
+	 * @since 1.1.0
+	 *
+	 * @return void
+	 */
+	public function start_profile_avatar_area(): void {
+		if ( $this->is_profile_screen() ) {
+			$this->in_avatar_area = true;
+		}
+	}
+
+	/**
+	 * プロフィール基本項目終了時にアバター差し替えフラグを無効化する。
+	 *
+	 * @since 1.1.0
+	 *
+	 * @return void
+	 */
+	public function end_profile_avatar_area(): void {
+		if ( $this->is_profile_screen() ) {
+			$this->in_avatar_area = false;
+		}
+	}
+
+	/**
+	 * ユーザー一覧テーブルおよびプロフィール写真欄の描画中のみ、撮影済み写真へアバターを差し替える。
 	 *
 	 * @since 1.0.0
+	 * @since 1.1.0 プロフィール画面のプロフィール写真欄にも対応。
 	 *
 	 * @param array $args        アバターデータ配列。
 	 * @param mixed $id_or_email ユーザーID・WP_User・メールアドレス等。
 	 * @return array 差し替え後のアバターデータ配列。
 	 */
-	public function filter_users_list_avatar( array $args, mixed $id_or_email ): array {
-		if ( ! $this->in_users_table || ! $this->is_users_screen() ) {
+	public function filter_avatar_data( array $args, mixed $id_or_email ): array {
+		if ( ! $this->in_avatar_area || ! $this->is_supported_screen() ) {
 			return $args;
 		}
 
@@ -164,13 +202,13 @@ class Fas_Toyama_User_Photo_Camera {
 	 * @return array 変更後の行アクション配列。
 	 */
 	public function add_user_row_action( array $actions, WP_User $user_object ): array {
-		if ( ! $this->is_users_screen() || ! current_user_can( 'list_users' ) ) {
+		if ( ! $this->is_users_screen() || ! current_user_can( 'list_users' ) || ! $this->current_user_can_manage_own_photo() ) {
 			return $actions;
 		}
 
 		$current_user_id = get_current_user_id();
 
-		if ( $current_user_id <= 0 || $current_user_id !== (int) $user_object->ID ) {
+		if ( $current_user_id !== (int) $user_object->ID ) {
 			return $actions;
 		}
 
@@ -188,15 +226,63 @@ class Fas_Toyama_User_Photo_Camera {
 	}
 
 	/**
-	 * ユーザー一覧画面用のCSSと素のJavaScriptを読み込む。
+	 * プロフィール画面の「プロフィール写真」欄に自分の写真撮影ボタンを追加する。
+	 *
+	 * @since 1.1.0
+	 *
+	 * @param string  $description  既存のプロフィール写真説明文。
+	 * @param WP_User $profile_user 表示対象ユーザーオブジェクト。
+	 * @return string ボタンを追加した説明HTML。
+	 */
+	public function add_profile_picture_camera_button( string $description, WP_User $profile_user ): string {
+		if ( ! $this->is_profile_screen() || ! $this->current_user_can_manage_own_photo() ) {
+			return $description;
+		}
+
+		$current_user_id = get_current_user_id();
+
+		if ( $current_user_id !== (int) $profile_user->ID ) {
+			return $description;
+		}
+
+		$has_photo    = $this->storage->has_user_photo( $current_user_id );
+		$button_label = $has_photo
+			? __( '自分の写真を撮り直す', 'fas-toyama-user-photo-camera' )
+			: __( '自分の写真を撮影', 'fas-toyama-user-photo-camera' );
+
+		$controls = sprintf(
+			'<span class="fas-toyama-profile-controls"><button type="button" class="button fas-toyama-open-camera-button" data-fas-toyama-open-camera>%s</button><span id="fas-toyama-page-status" class="fas-toyama-page-status" role="status" aria-live="polite"></span></span>',
+			esc_html( $button_label )
+		);
+
+		if ( '' === $description ) {
+			return $controls;
+		}
+
+		return $controls . $description;
+	}
+
+	/**
+	 * ユーザー一覧・プロフィール画面用のCSSと素のJavaScriptを読み込む。
 	 *
 	 * @since 1.0.0
+	 * @since 1.1.0 profile.php と user-edit.php にも対応。
 	 *
 	 * @param string $hook_suffix 現在の管理画面フックサフィックス。
 	 * @return void
 	 */
 	public function enqueue_admin_assets( string $hook_suffix ): void {
-		if ( 'users.php' !== $hook_suffix || ! current_user_can( 'list_users' ) ) {
+		$allowed_hooks = array( 'users.php', 'profile.php', 'user-edit.php' );
+
+		if ( ! in_array( $hook_suffix, $allowed_hooks, true ) ) {
+			return;
+		}
+
+		if ( 'users.php' === $hook_suffix && ! current_user_can( 'list_users' ) ) {
+			return;
+		}
+
+		if ( ! is_user_logged_in() || ! current_user_can( 'read' ) ) {
 			return;
 		}
 
@@ -229,13 +315,14 @@ class Fas_Toyama_User_Photo_Camera {
 			'currentUserId' => $current_user_id,
 			'hasPhoto'      => $this->storage->has_user_photo( $current_user_id ),
 			'imageSize'     => Fas_Toyama_Photo_Storage::IMAGE_SIZE,
+			'screen'        => $hook_suffix,
 			'i18n'          => array(
 				'toolbarTake'      => __( '自分の写真を撮影', 'fas-toyama-user-photo-camera' ),
 				'toolbarRetake'    => __( '自分の写真を撮り直す', 'fas-toyama-user-photo-camera' ),
 				'rowTake'          => __( '写真を撮る', 'fas-toyama-user-photo-camera' ),
 				'rowRetake'        => __( '写真を撮り直す', 'fas-toyama-user-photo-camera' ),
 				'cameraStarting'   => __( 'カメラを起動しています...', 'fas-toyama-user-photo-camera' ),
-				'cameraReady'      => __( 'カメラの準備ができました。「撮影する」を押してください。', 'fas-toyama-user-photo-camera' ),
+				'cameraReady'      => __( 'カメラの準備ができました。フレームを選んで「撮影する」を押してください。', 'fas-toyama-user-photo-camera' ),
 				'previewReady'     => __( 'この写真でよければ「この写真を保存」を押してください。', 'fas-toyama-user-photo-camera' ),
 				'saving'           => __( '保存しています...', 'fas-toyama-user-photo-camera' ),
 				'deleting'         => __( '元のアイコンに戻しています...', 'fas-toyama-user-photo-camera' ),
@@ -259,18 +346,65 @@ class Fas_Toyama_User_Photo_Camera {
 	}
 
 	/**
-	 * ユーザー一覧画面フッターへカメラ撮影用ネイティブdialog要素を出力する。
+	 * フッターへホバー拡大用ポップオーバーおよびカメラ撮影モーダルを出力する。
 	 *
-	 * @since 1.0.0
+	 * @since 1.1.0
 	 *
 	 * @return void
 	 */
-	public function render_camera_dialog(): void {
-		if ( ! current_user_can( 'list_users' ) ) {
+	public function render_footer_overlays(): void {
+		if ( ! $this->is_supported_screen() || ! is_user_logged_in() ) {
 			return;
 		}
 
+		$this->render_hover_zoom_popover();
+
+		if ( $this->current_user_can_manage_own_photo() ) {
+			$this->render_camera_dialog();
+		}
+	}
+
+	/**
+	 * 写真ホバー拡大表示用のトップレイヤーポップオーバーを出力する。
+	 *
+	 * @since 1.1.0
+	 *
+	 * @return void
+	 */
+	private function render_hover_zoom_popover(): void {
+		?>
+		<div
+			id="fas-toyama-photo-zoom"
+			class="fas-toyama-photo-zoom"
+			popover="manual"
+			aria-hidden="true"
+		>
+			<div class="fas-toyama-photo-zoom__frame">
+				<img
+					id="fas-toyama-photo-zoom-image"
+					class="fas-toyama-photo-zoom__image"
+					alt=""
+				/>
+			</div>
+			<span
+				id="fas-toyama-photo-zoom-caption"
+				class="fas-toyama-photo-zoom__caption"
+			></span>
+		</div>
+		<?php
+	}
+
+	/**
+	 * カメラ撮影用ネイティブdialog要素（フレーム選択・リアルタイムプレビュー付き）を出力する。
+	 *
+	 * @since 1.0.0
+	 * @since 1.1.0 フレーム選択およびリアルタイムオーバーレイキャンバスを追加。
+	 *
+	 * @return void
+	 */
+	private function render_camera_dialog(): void {
 		$has_photo = $this->storage->has_user_photo( get_current_user_id() );
+		$frames    = $this->get_frame_options();
 		?>
 		<dialog
 			id="fas-toyama-camera-dialog"
@@ -309,6 +443,13 @@ class Fas_Toyama_User_Photo_Camera {
 							playsinline
 							muted
 						></video>
+						<canvas
+							id="fas-toyama-camera-overlay"
+							class="fas-toyama-camera-stage__overlay"
+							width="<?php echo esc_attr( (string) Fas_Toyama_Photo_Storage::IMAGE_SIZE ); ?>"
+							height="<?php echo esc_attr( (string) Fas_Toyama_Photo_Storage::IMAGE_SIZE ); ?>"
+							aria-hidden="true"
+						></canvas>
 						<img
 							id="fas-toyama-camera-preview"
 							class="fas-toyama-camera-stage__preview"
@@ -324,8 +465,30 @@ class Fas_Toyama_User_Photo_Camera {
 						></canvas>
 					</div>
 
+					<fieldset id="fas-toyama-frame-picker" class="fas-toyama-frame-picker">
+						<legend class="fas-toyama-frame-picker__legend">
+							<?php esc_html_e( 'フレーム・エフェクトを選択', 'fas-toyama-user-photo-camera' ); ?>
+						</legend>
+						<div class="fas-toyama-frame-picker__options">
+							<?php foreach ( $frames as $frame_id => $frame_label ) : ?>
+								<label class="fas-toyama-frame-option">
+									<input
+										type="radio"
+										name="fas_toyama_frame"
+										value="<?php echo esc_attr( $frame_id ); ?>"
+										class="fas-toyama-frame-option__input"
+										<?php checked( 'none', $frame_id ); ?>
+									/>
+									<span class="fas-toyama-frame-option__label">
+										<?php echo esc_html( $frame_label ); ?>
+									</span>
+								</label>
+							<?php endforeach; ?>
+						</div>
+					</fieldset>
+
 					<p class="fas-toyama-camera-dialog__hint">
-						<?php esc_html_e( 'その場でカメラ撮影した写真のみアイコンに設定できます（中央を正方形に自動トリミングします）。', 'fas-toyama-user-photo-camera' ); ?>
+						<?php esc_html_e( 'その場でカメラ撮影した写真のみアイコンに設定できます（選択したフレームやメガネがリアルタイムで反映されます）。', 'fas-toyama-user-photo-camera' ); ?>
 					</p>
 				</div>
 
@@ -382,6 +545,39 @@ class Fas_Toyama_User_Photo_Camera {
 	}
 
 	/**
+	 * 撮影時に選択可能なフレーム一覧を返す。
+	 *
+	 * @since 1.1.0
+	 *
+	 * @return array<string, string> フレームID => 表示ラベルの連想配列。
+	 */
+	private function get_frame_options(): array {
+		return array(
+			'none'    => __( 'なし', 'fas-toyama-user-photo-camera' ),
+			'circle'  => __( '丸い切り抜き', 'fas-toyama-user-photo-camera' ),
+			'photo'   => __( '写真フレーム', 'fas-toyama-user-photo-camera' ),
+			'flashy'  => __( '派手', 'fas-toyama-user-photo-camera' ),
+			'glasses' => __( 'メガネ付き', 'fas-toyama-user-photo-camera' ),
+		);
+	}
+
+	/**
+	 * ログイン中ユーザーが自分の写真を操作できるか判定する。
+	 *
+	 * @since 1.1.0
+	 *
+	 * @return bool 権限があればtrue。
+	 */
+	private function current_user_can_manage_own_photo(): bool {
+		$user_id = get_current_user_id();
+
+		return is_user_logged_in()
+			&& $user_id > 0
+			&& current_user_can( 'read' )
+			&& current_user_can( 'edit_user', $user_id );
+	}
+
+	/**
 	 * 現在表示中の管理画面がユーザー一覧画面か判定する。
 	 *
 	 * @since 1.0.0
@@ -396,6 +592,34 @@ class Fas_Toyama_User_Photo_Camera {
 		$screen = get_current_screen();
 
 		return $screen instanceof WP_Screen && 'users' === $screen->id;
+	}
+
+	/**
+	 * 現在表示中の管理画面がプロフィール編集画面か判定する。
+	 *
+	 * @since 1.1.0
+	 *
+	 * @return bool profile または user-edit 画面であればtrue。
+	 */
+	private function is_profile_screen(): bool {
+		if ( ! function_exists( 'get_current_screen' ) ) {
+			return false;
+		}
+
+		$screen = get_current_screen();
+
+		return $screen instanceof WP_Screen && in_array( $screen->id, array( 'profile', 'user-edit' ), true );
+	}
+
+	/**
+	 * 本プラグインの対象画面（ユーザー一覧またはプロフィール画面）か判定する。
+	 *
+	 * @since 1.1.0
+	 *
+	 * @return bool 対象画面であればtrue。
+	 */
+	private function is_supported_screen(): bool {
+		return $this->is_users_screen() || $this->is_profile_screen();
 	}
 
 	/**

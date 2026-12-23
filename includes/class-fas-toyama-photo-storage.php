@@ -203,7 +203,10 @@ class Fas_Toyama_Photo_Storage {
 	/**
 	 * カメラ撮影した画像データを検証・再エンコードして保存する。
 	 *
+	 * 透過を持つ丸い切り抜き（PNG）はPNGのまま保存し、それ以外はJPEGで保存する。
+	 *
 	 * @since 1.0.0
+	 * @since 1.1.0 透過PNG（丸切り抜きフレーム）保存に対応。
 	 *
 	 * @param int   $user_id 対象ユーザーID。
 	 * @param array $file    送信された撮影画像データ配列（tmp_name, size, error）。
@@ -301,7 +304,13 @@ class Fas_Toyama_Photo_Storage {
 			}
 		}
 
-		$editor->set_quality( self::JPEG_QUALITY );
+		$save_as_png = 'image/png' === $detected_mime;
+		$output_mime = $save_as_png ? 'image/png' : 'image/jpeg';
+		$output_ext  = $save_as_png ? 'png' : 'jpg';
+
+		if ( ! $save_as_png ) {
+			$editor->set_quality( self::JPEG_QUALITY );
+		}
 
 		try {
 			$random_suffix = bin2hex( random_bytes( 8 ) );
@@ -309,9 +318,9 @@ class Fas_Toyama_Photo_Storage {
 			$random_suffix = substr( md5( wp_generate_password( 32, true, true ) ), 0, 16 );
 		}
 
-		$new_filename = sprintf( 'user-%d-%s.jpg', $user_id, $random_suffix );
+		$new_filename = sprintf( 'user-%d-%s.%s', $user_id, $random_suffix, $output_ext );
 		$dest_path    = trailingslashit( $storage_dir ) . $new_filename;
-		$saved        = $editor->save( $dest_path, 'image/jpeg' );
+		$saved        = $editor->save( $dest_path, $output_mime );
 
 		if ( is_wp_error( $saved ) || empty( $saved['path'] ) || ! is_file( $saved['path'] ) ) {
 			return new WP_Error(
@@ -431,16 +440,17 @@ class Fas_Toyama_Photo_Storage {
 	}
 
 	/**
-	 * ファイル名が本プラグインの規約（対象ユーザーID含む）に一致するか検証する。
+	 * ファイル名が本プラグインの規約（対象ユーザーID・拡張子含む）に一致するか検証する。
 	 *
 	 * @since 1.0.0
+	 * @since 1.1.0 jpgに加えてpng拡張子を許可。
 	 *
 	 * @param string $filename 検証対象ファイル名。
 	 * @param int    $user_id  期待するユーザーID。
 	 * @return bool 妥当であればtrue。
 	 */
 	private function is_valid_filename( string $filename, int $user_id ): bool {
-		$pattern = sprintf( '/^user-%d-[a-f0-9]{16}\.jpg$/', $user_id );
+		$pattern = sprintf( '/^user-%d-[a-f0-9]{16}\.(jpg|png)$/', $user_id );
 
 		return 1 === preg_match( $pattern, $filename );
 	}

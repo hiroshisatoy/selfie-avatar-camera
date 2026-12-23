@@ -123,7 +123,7 @@ class Fas_Toyama_Ajax_Handler {
 			array(
 				'avatarUrl' => esc_url_raw( $result ),
 				'hasPhoto'  => true,
-				'message'   => __( '写真を保存し、ユーザー一覧のアイコンを更新しました。', 'fas-toyama-user-photo-camera' ),
+				'message'   => __( '写真を保存し、アイコンを更新しました。', 'fas-toyama-user-photo-camera' ),
 			)
 		);
 	}
@@ -154,7 +154,7 @@ class Fas_Toyama_Ajax_Handler {
 		$default_avatar_url = get_avatar_url(
 			$user_id,
 			array(
-				'size' => 64,
+				'size' => 96,
 			)
 		);
 
@@ -168,13 +168,21 @@ class Fas_Toyama_Ajax_Handler {
 	}
 
 	/**
-	 * ログイン中ユーザーが本プラグインで自分の写真を操作できるか検証する。
+	 * ログイン中ユーザーが自分の写真を操作できるか検証する。
+	 *
+	 * プロフィール画面（profile.php）からも利用できるため、自分のプロフィール編集権限を確認する。
 	 *
 	 * @since 1.0.0
+	 * @since 1.1.0 プロフィール編集画面対応に伴い自分の編集権限チェックへ拡張。
 	 *
 	 * @return bool 権限があればtrue。
 	 */
 	private function current_user_can_manage_own_photo(): bool {
-		return is_user_logged_in() && get_current_user_id() > 0 && current_user_can( 'list_users' );
+		$user_id = get_current_user_id();
+
+		return is_user_logged_in()
+			&& $user_id > 0
+			&& current_user_can( 'read' )
+			&& current_user_can( 'edit_user', $user_id );
 	}
 }
