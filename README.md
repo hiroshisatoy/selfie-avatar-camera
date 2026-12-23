@@ -13,7 +13,7 @@ WordPress のユーザー一覧画面（`users.php`）およびプロフィー�
   - **派手**: レインボー＆ゴールド枠＋キラキラ星・コンフェッティ装飾
   - **メガネ付き**: カメラ映像の目元に黒ぶちメガネをリアルタイム合成して撮影
 - **クリック拡大表示**: ユーザー一覧画面やプロフィール画面のプロフィール写真をクリックすると、モーダルで大きく拡大して確認でき、右クリックから画像を保存できます（`Escape` キーや外側クリックで閉じられます）。
-- 撮影した写真はサーバー側で検証・再エンコード（`256×256px` の JPEG または透過 PNG）のうえ `wp-content/uploads/fas-toyama-user-photo-camera/` に保存します（メディアライブラリには登録しません）。
+- 撮影した写真はサーバー側で検証・再エンコード（`256×256px` の JPEG または透過 PNG）のうえ `wp-content/uploads/fas-toyama-selfie-avatar-camera/` に保存します（メディアライブラリには登録しません）。
 - **写真のリセット**: プロフィール画面（プロフィール写真欄および撮影モーダル内）の「写真をリセット」ボタンからいつでも元のアイコンへ戻せます。
 - プラグイン削除（アンインストール）時には、本プラグイン専用のユーザーメタと保存フォルダを自動で削除します。
 - PHP・HTML・CSS・素の JavaScript のみで構成しており、jQuery や外部ライブラリ・ビルドツールを使用しません。
@@ -27,7 +27,7 @@ WordPress のユーザー一覧画面（`users.php`）およびプロフィー�
 ## WordPress Playground で試す
 
 - ブラウザ版 WordPress Playground:
-  https://playground.wordpress.net/?blueprint-url=https://raw.githubusercontent.com/hiroshisatoy/fas-toyama-user-photo-camera/main/blueprint.json
+  https://playground.wordpress.net/?blueprint-url=https://raw.githubusercontent.com/hiroshisatoy/fas-toyama-selfie-avatar-camera/main/blueprint.json
 
 > **カメラ動作に関する補足**: ブラウザ版 `playground.wordpress.net` は内部の `<iframe>` 内で WordPress を動作させるため、ブラウザや iframe の権限ポリシー（`allow="camera"`）によりカメラ起動がブロックされる場合があります。カメラ撮影まで含めて試す場合は、以下のようにローカルの WordPress Playground CLI から `localhost` 上で起動してください。
 
@@ -37,7 +37,7 @@ npx @wp-playground/cli server --blueprint=./blueprint.json
 
 ## インストール（配布 ZIP）
 
-1. [GitHub Releases](https://github.com/hiroshisatoy/fas-toyama-user-photo-camera/releases) から `fas-toyama-user-photo-camera.zip` をダウンロードします。
+1. [GitHub Releases](https://github.com/hiroshisatoy/fas-toyama-selfie-avatar-camera/releases) から `fas-toyama-selfie-avatar-camera.zip` をダウンロードします。
 2. WordPress 管理画面の **プラグイン → プラグインを追加 → プラグインのアップロード** から ZIP をアップロードして有効化します。
 3. **ユーザー → ユーザー一覧** または **ユーザー → プロフィール** を開き、「自分の写真を撮影」から撮影します。
 

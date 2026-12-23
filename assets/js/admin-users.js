@@ -1,7 +1,7 @@
 ( function () {
 	'use strict';
 
-	const config = window.fasToyamaUserPhotoCamera;
+	const config = window.fasToyamaSelfieAvatarCamera;
 
 	if ( ! config ) {
 		return;

@@ -2,7 +2,7 @@
 /**
  * ユーザー一覧・プロフィール画面のフック統合・UI出力クラス。
  *
- * @package Fas_Toyama_User_Photo_Camera
+ * @package Fas_Toyama_Selfie_Avatar_Camera
  * @since   1.0.0
  */
 
@@ -15,7 +15,7 @@ if ( ! defined( 'ABSPATH' ) ) {
  *
  * @since 1.0.0
  */
-class Fas_Toyama_User_Photo_Camera {
+class Fas_Toyama_Selfie_Avatar_Camera {
 
 	/**
 	 * ストレージ管理インスタンス。
@@ -102,8 +102,8 @@ class Fas_Toyama_User_Photo_Camera {
 			if ( $this->current_user_can_manage_own_photo() && current_user_can( 'list_users' ) ) {
 				$has_photo    = $this->storage->has_user_photo( get_current_user_id() );
 				$button_label = $has_photo
-					? __( '自分の写真を撮り直す', 'fas-toyama-user-photo-camera' )
-					: __( '自分の写真を撮影', 'fas-toyama-user-photo-camera' );
+					? __( '自分の写真を撮り直す', 'fas-toyama-selfie-avatar-camera' )
+					: __( '自分の写真を撮影', 'fas-toyama-selfie-avatar-camera' );
 				?>
 				<div class="alignleft actions fas-toyama-toolbar-actions">
 					<button
@@ -214,8 +214,8 @@ class Fas_Toyama_User_Photo_Camera {
 
 		$has_photo = $this->storage->has_user_photo( $current_user_id );
 		$label     = $has_photo
-			? __( '写真を撮り直す', 'fas-toyama-user-photo-camera' )
-			: __( '写真を撮る', 'fas-toyama-user-photo-camera' );
+			? __( '写真を撮り直す', 'fas-toyama-selfie-avatar-camera' )
+			: __( '写真を撮る', 'fas-toyama-selfie-avatar-camera' );
 
 		$actions['fas_toyama_camera'] = sprintf(
 			'<button type="button" class="button-link fas-toyama-row-camera-button" data-fas-toyama-open-camera>%s</button>',
@@ -247,15 +247,15 @@ class Fas_Toyama_User_Photo_Camera {
 
 		$has_photo    = $this->storage->has_user_photo( $current_user_id );
 		$button_label = $has_photo
-			? __( '自分の写真を撮り直す', 'fas-toyama-user-photo-camera' )
-			: __( '自分の写真を撮影', 'fas-toyama-user-photo-camera' );
+			? __( '自分の写真を撮り直す', 'fas-toyama-selfie-avatar-camera' )
+			: __( '自分の写真を撮影', 'fas-toyama-selfie-avatar-camera' );
 
 		$reset_hidden = $has_photo ? '' : ' hidden';
 		$controls     = sprintf(
 			'<span class="fas-toyama-profile-controls"><button type="button" class="button fas-toyama-open-camera-button" data-fas-toyama-open-camera>%1$s</button><button type="button" class="button button-link-delete fas-toyama-reset-photo-button" data-fas-toyama-reset-photo%2$s>%3$s</button><span id="fas-toyama-page-status" class="fas-toyama-page-status" role="status" aria-live="polite"></span></span>',
 			esc_html( $button_label ),
 			$reset_hidden,
-			esc_html__( '写真をリセット', 'fas-toyama-user-photo-camera' )
+			esc_html__( '写真をリセット', 'fas-toyama-selfie-avatar-camera' )
 		);
 
 		if ( '' === $description ) {
@@ -289,20 +289,20 @@ class Fas_Toyama_User_Photo_Camera {
 			return;
 		}
 
-		$handle = 'fas-toyama-user-photo-camera-admin';
+		$handle = 'fas-toyama-selfie-avatar-camera-admin';
 
 		wp_enqueue_style(
 			$handle,
-			FAS_TOYAMA_USER_PHOTO_CAMERA_URL . 'assets/css/admin-users.css',
+			FAS_TOYAMA_SELFIE_AVATAR_CAMERA_URL . 'assets/css/admin-users.css',
 			array(),
-			FAS_TOYAMA_USER_PHOTO_CAMERA_VERSION
+			FAS_TOYAMA_SELFIE_AVATAR_CAMERA_VERSION
 		);
 
 		wp_enqueue_script(
 			$handle,
-			FAS_TOYAMA_USER_PHOTO_CAMERA_URL . 'assets/js/admin-users.js',
+			FAS_TOYAMA_SELFIE_AVATAR_CAMERA_URL . 'assets/js/admin-users.js',
 			array(),
-			FAS_TOYAMA_USER_PHOTO_CAMERA_VERSION,
+			FAS_TOYAMA_SELFIE_AVATAR_CAMERA_VERSION,
 			array(
 				'in_footer' => true,
 				'strategy'  => 'defer',
@@ -320,31 +320,31 @@ class Fas_Toyama_User_Photo_Camera {
 			'imageSize'     => Fas_Toyama_Photo_Storage::IMAGE_SIZE,
 			'screen'        => $hook_suffix,
 			'i18n'          => array(
-				'toolbarTake'      => __( '自分の写真を撮影', 'fas-toyama-user-photo-camera' ),
-				'toolbarRetake'    => __( '自分の写真を撮り直す', 'fas-toyama-user-photo-camera' ),
-				'rowTake'          => __( '写真を撮る', 'fas-toyama-user-photo-camera' ),
-				'rowRetake'        => __( '写真を撮り直す', 'fas-toyama-user-photo-camera' ),
-				'resetLabel'       => __( '写真をリセット', 'fas-toyama-user-photo-camera' ),
-				'cameraStarting'   => __( 'カメラを起動しています...', 'fas-toyama-user-photo-camera' ),
-				'cameraReady'      => __( 'カメラの準備ができました。フレームを選んで「撮影する」を押してください。', 'fas-toyama-user-photo-camera' ),
-				'previewReady'     => __( 'この写真でよければ「この写真を保存」を押してください。', 'fas-toyama-user-photo-camera' ),
-				'saving'           => __( '保存しています...', 'fas-toyama-user-photo-camera' ),
-				'deleting'         => __( '写真をリセットしています...', 'fas-toyama-user-photo-camera' ),
-				'insecureContext'  => __( 'カメラは HTTPS または localhost 環境でのみ利用できます。', 'fas-toyama-user-photo-camera' ),
-				'unsupported'      => __( 'このブラウザはカメラ撮影に対応していません。', 'fas-toyama-user-photo-camera' ),
-				'permissionDenied' => __( 'カメラの使用が許可されませんでした。ブラウザのカメラ権限（埋め込み表示の場合はiframeの許可設定）を確認してください。', 'fas-toyama-user-photo-camera' ),
-				'cameraNotFound'   => __( '利用できるカメラが見つかりませんでした。カメラの接続を確認してください。', 'fas-toyama-user-photo-camera' ),
-				'cameraInUse'      => __( 'カメラが他のアプリで使用中のため起動できませんでした。', 'fas-toyama-user-photo-camera' ),
-				'cameraFailed'     => __( 'カメラの起動に失敗しました。環境を確認してもう一度お試しください。', 'fas-toyama-user-photo-camera' ),
-				'captureFailed'    => __( '写真のキャプチャに失敗しました。もう一度撮影してください。', 'fas-toyama-user-photo-camera' ),
-				'saveFailed'       => __( '写真の保存に失敗しました。時間をおいて再度お試しください。', 'fas-toyama-user-photo-camera' ),
-				'deleteFailed'     => __( '写真のリセットに失敗しました。時間をおいて再度お試しください。', 'fas-toyama-user-photo-camera' ),
+				'toolbarTake'      => __( '自分の写真を撮影', 'fas-toyama-selfie-avatar-camera' ),
+				'toolbarRetake'    => __( '自分の写真を撮り直す', 'fas-toyama-selfie-avatar-camera' ),
+				'rowTake'          => __( '写真を撮る', 'fas-toyama-selfie-avatar-camera' ),
+				'rowRetake'        => __( '写真を撮り直す', 'fas-toyama-selfie-avatar-camera' ),
+				'resetLabel'       => __( '写真をリセット', 'fas-toyama-selfie-avatar-camera' ),
+				'cameraStarting'   => __( 'カメラを起動しています...', 'fas-toyama-selfie-avatar-camera' ),
+				'cameraReady'      => __( 'カメラの準備ができました。フレームを選んで「撮影する」を押してください。', 'fas-toyama-selfie-avatar-camera' ),
+				'previewReady'     => __( 'この写真でよければ「この写真を保存」を押してください。', 'fas-toyama-selfie-avatar-camera' ),
+				'saving'           => __( '保存しています...', 'fas-toyama-selfie-avatar-camera' ),
+				'deleting'         => __( '写真をリセットしています...', 'fas-toyama-selfie-avatar-camera' ),
+				'insecureContext'  => __( 'カメラは HTTPS または localhost 環境でのみ利用できます。', 'fas-toyama-selfie-avatar-camera' ),
+				'unsupported'      => __( 'このブラウザはカメラ撮影に対応していません。', 'fas-toyama-selfie-avatar-camera' ),
+				'permissionDenied' => __( 'カメラの使用が許可されませんでした。ブラウザのカメラ権限（埋め込み表示の場合はiframeの許可設定）を確認してください。', 'fas-toyama-selfie-avatar-camera' ),
+				'cameraNotFound'   => __( '利用できるカメラが見つかりませんでした。カメラの接続を確認してください。', 'fas-toyama-selfie-avatar-camera' ),
+				'cameraInUse'      => __( 'カメラが他のアプリで使用中のため起動できませんでした。', 'fas-toyama-selfie-avatar-camera' ),
+				'cameraFailed'     => __( 'カメラの起動に失敗しました。環境を確認してもう一度お試しください。', 'fas-toyama-selfie-avatar-camera' ),
+				'captureFailed'    => __( '写真のキャプチャに失敗しました。もう一度撮影してください。', 'fas-toyama-selfie-avatar-camera' ),
+				'saveFailed'       => __( '写真の保存に失敗しました。時間をおいて再度お試しください。', 'fas-toyama-selfie-avatar-camera' ),
+				'deleteFailed'     => __( '写真のリセットに失敗しました。時間をおいて再度お試しください。', 'fas-toyama-selfie-avatar-camera' ),
 			),
 		);
 
 		wp_add_inline_script(
 			$handle,
-			'window.fasToyamaUserPhotoCamera = ' . wp_json_encode( $config ) . ';',
+			'window.fasToyamaSelfieAvatarCamera = ' . wp_json_encode( $config ) . ';',
 			'before'
 		);
 	}
@@ -387,13 +387,13 @@ class Fas_Toyama_User_Photo_Camera {
 			<div class="fas-toyama-photo-zoom__inner">
 				<header class="fas-toyama-photo-zoom__header">
 					<h1 id="fas-toyama-photo-zoom-title" class="fas-toyama-photo-zoom__title">
-						<?php esc_html_e( 'プロフィール写真', 'fas-toyama-user-photo-camera' ); ?>
+						<?php esc_html_e( 'プロフィール写真', 'fas-toyama-selfie-avatar-camera' ); ?>
 					</h1>
 					<button
 						type="button"
 						class="fas-toyama-camera-dialog__close"
 						data-fas-toyama-zoom-close
-						aria-label="<?php esc_attr_e( '閉じる', 'fas-toyama-user-photo-camera' ); ?>"
+						aria-label="<?php esc_attr_e( '閉じる', 'fas-toyama-selfie-avatar-camera' ); ?>"
 						autofocus
 					>
 						<span aria-hidden="true">&times;</span>
@@ -404,11 +404,11 @@ class Fas_Toyama_User_Photo_Camera {
 						<img
 							id="fas-toyama-photo-zoom-image"
 							class="fas-toyama-photo-zoom__image"
-							alt="<?php esc_attr_e( '拡大したプロフィール写真', 'fas-toyama-user-photo-camera' ); ?>"
+							alt="<?php esc_attr_e( '拡大したプロフィール写真', 'fas-toyama-selfie-avatar-camera' ); ?>"
 						/>
 					</div>
 					<p class="fas-toyama-photo-zoom__hint">
-						<?php esc_html_e( '画像を右クリックして保存できます。', 'fas-toyama-user-photo-camera' ); ?>
+						<?php esc_html_e( '画像を右クリックして保存できます。', 'fas-toyama-selfie-avatar-camera' ); ?>
 					</p>
 				</div>
 			</div>
@@ -438,13 +438,13 @@ class Fas_Toyama_User_Photo_Camera {
 			<div class="fas-toyama-camera-dialog__inner">
 				<header class="fas-toyama-camera-dialog__header">
 					<h1 id="fas-toyama-camera-dialog-title" class="fas-toyama-camera-dialog__title">
-						<?php esc_html_e( '自分の写真を撮影', 'fas-toyama-user-photo-camera' ); ?>
+						<?php esc_html_e( '自分の写真を撮影', 'fas-toyama-selfie-avatar-camera' ); ?>
 					</h1>
 					<button
 						type="button"
 						class="fas-toyama-camera-dialog__close"
 						data-fas-toyama-close
-						aria-label="<?php esc_attr_e( '閉じる', 'fas-toyama-user-photo-camera' ); ?>"
+						aria-label="<?php esc_attr_e( '閉じる', 'fas-toyama-selfie-avatar-camera' ); ?>"
 					>
 						<span aria-hidden="true">&times;</span>
 					</button>
@@ -476,7 +476,7 @@ class Fas_Toyama_User_Photo_Camera {
 						<img
 							id="fas-toyama-camera-preview"
 							class="fas-toyama-camera-stage__preview"
-							alt="<?php esc_attr_e( '撮影した自分の写真のプレビュー', 'fas-toyama-user-photo-camera' ); ?>"
+							alt="<?php esc_attr_e( '撮影した自分の写真のプレビュー', 'fas-toyama-selfie-avatar-camera' ); ?>"
 							hidden
 						/>
 						<canvas
@@ -485,14 +485,14 @@ class Fas_Toyama_User_Photo_Camera {
 							width="<?php echo esc_attr( (string) Fas_Toyama_Photo_Storage::IMAGE_SIZE ); ?>"
 							height="<?php echo esc_attr( (string) Fas_Toyama_Photo_Storage::IMAGE_SIZE ); ?>"
 							role="img"
-							aria-label="<?php esc_attr_e( '撮影した自分の写真のプレビュー', 'fas-toyama-user-photo-camera' ); ?>"
+							aria-label="<?php esc_attr_e( '撮影した自分の写真のプレビュー', 'fas-toyama-selfie-avatar-camera' ); ?>"
 							hidden
 						></canvas>
 					</div>
 
 					<fieldset id="fas-toyama-frame-picker" class="fas-toyama-frame-picker">
 						<legend class="fas-toyama-frame-picker__legend">
-							<?php esc_html_e( 'フレーム・エフェクトを選択', 'fas-toyama-user-photo-camera' ); ?>
+							<?php esc_html_e( 'フレーム・エフェクトを選択', 'fas-toyama-selfie-avatar-camera' ); ?>
 						</legend>
 						<div class="fas-toyama-frame-picker__options">
 							<?php foreach ( $frames as $frame_id => $frame_label ) : ?>
@@ -513,7 +513,7 @@ class Fas_Toyama_User_Photo_Camera {
 					</fieldset>
 
 					<p class="fas-toyama-camera-dialog__hint">
-						<?php esc_html_e( 'その場でカメラ撮影した写真のみアイコンに設定できます（選択したフレームやメガネがリアルタイムで反映されます）。', 'fas-toyama-user-photo-camera' ); ?>
+						<?php esc_html_e( 'その場でカメラ撮影した写真のみアイコンに設定できます（選択したフレームやメガネがリアルタイムで反映されます）。', 'fas-toyama-selfie-avatar-camera' ); ?>
 					</p>
 				</div>
 
@@ -525,7 +525,7 @@ class Fas_Toyama_User_Photo_Camera {
 							id="fas-toyama-capture-button"
 							disabled
 						>
-							<?php esc_html_e( '撮影する', 'fas-toyama-user-photo-camera' ); ?>
+							<?php esc_html_e( '撮影する', 'fas-toyama-selfie-avatar-camera' ); ?>
 						</button>
 						<button
 							type="button"
@@ -533,7 +533,7 @@ class Fas_Toyama_User_Photo_Camera {
 							id="fas-toyama-save-button"
 							hidden
 						>
-							<?php esc_html_e( 'この写真を保存', 'fas-toyama-user-photo-camera' ); ?>
+							<?php esc_html_e( 'この写真を保存', 'fas-toyama-selfie-avatar-camera' ); ?>
 						</button>
 						<button
 							type="button"
@@ -541,7 +541,7 @@ class Fas_Toyama_User_Photo_Camera {
 							id="fas-toyama-retake-button"
 							hidden
 						>
-							<?php esc_html_e( '撮り直す', 'fas-toyama-user-photo-camera' ); ?>
+							<?php esc_html_e( '撮り直す', 'fas-toyama-selfie-avatar-camera' ); ?>
 						</button>
 					</div>
 
@@ -554,7 +554,7 @@ class Fas_Toyama_User_Photo_Camera {
 								data-fas-toyama-reset-photo
 								<?php echo $has_photo ? '' : 'hidden'; ?>
 							>
-								<?php esc_html_e( '写真をリセット', 'fas-toyama-user-photo-camera' ); ?>
+								<?php esc_html_e( '写真をリセット', 'fas-toyama-selfie-avatar-camera' ); ?>
 							</button>
 						<?php endif; ?>
 						<button
@@ -563,7 +563,7 @@ class Fas_Toyama_User_Photo_Camera {
 							data-fas-toyama-close
 							autofocus
 						>
-							<?php esc_html_e( 'キャンセル', 'fas-toyama-user-photo-camera' ); ?>
+							<?php esc_html_e( 'キャンセル', 'fas-toyama-selfie-avatar-camera' ); ?>
 						</button>
 					</div>
 				</footer>
@@ -581,11 +581,11 @@ class Fas_Toyama_User_Photo_Camera {
 	 */
 	private function get_frame_options(): array {
 		return array(
-			'none'    => __( 'なし', 'fas-toyama-user-photo-camera' ),
-			'circle'  => __( '丸い切り抜き', 'fas-toyama-user-photo-camera' ),
-			'photo'   => __( '写真フレーム', 'fas-toyama-user-photo-camera' ),
-			'flashy'  => __( '派手', 'fas-toyama-user-photo-camera' ),
-			'glasses' => __( 'メガネ付き', 'fas-toyama-user-photo-camera' ),
+			'none'    => __( 'なし', 'fas-toyama-selfie-avatar-camera' ),
+			'circle'  => __( '丸い切り抜き', 'fas-toyama-selfie-avatar-camera' ),
+			'photo'   => __( '写真フレーム', 'fas-toyama-selfie-avatar-camera' ),
+			'flashy'  => __( '派手', 'fas-toyama-selfie-avatar-camera' ),
+			'glasses' => __( 'メガネ付き', 'fas-toyama-selfie-avatar-camera' ),
 		);
 	}
 
