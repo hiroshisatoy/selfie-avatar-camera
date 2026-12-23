@@ -469,6 +469,12 @@ class Fas_Toyama_User_Photo_Camera {
 							height="<?php echo esc_attr( (string) Fas_Toyama_Photo_Storage::IMAGE_SIZE ); ?>"
 							aria-hidden="true"
 						></canvas>
+						<img
+							id="fas-toyama-camera-preview"
+							class="fas-toyama-camera-stage__preview"
+							alt="<?php esc_attr_e( '撮影した自分の写真のプレビュー', 'fas-toyama-user-photo-camera' ); ?>"
+							hidden
+						/>
 						<canvas
 							id="fas-toyama-camera-canvas"
 							class="fas-toyama-camera-stage__preview"

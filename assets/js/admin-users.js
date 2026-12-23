@@ -28,6 +28,7 @@
 
 	let activeZoomTarget = null;
 	let zoomHideTimer = 0;
+	let zoomContextMenuPinned = false;
 
 	/**
 	 * 拡大対象となるアバター画像か判定する。
@@ -167,6 +168,7 @@
 	 */
 	function hidePhotoZoom() {
 		cancelZoomHide();
+		zoomContextMenuPinned = false;
 
 		if ( activeZoomTarget ) {
 			activeZoomTarget.classList.remove( 'is-fas-toyama-zoom-anchor' );
@@ -194,6 +196,10 @@
 	 * ポインター移動時のちらつきを防ぐため、わずかな猶予を設けて閉じる。
 	 */
 	function scheduleZoomHide() {
+		if ( zoomContextMenuPinned ) {
+			return;
+		}
+
 		cancelZoomHide();
 		zoomHideTimer = window.setTimeout( hidePhotoZoom, 120 );
 	}
@@ -291,6 +297,10 @@
 		} );
 
 		zoomPopover.addEventListener( 'pointerenter', cancelZoomHide );
+		zoomPopover.addEventListener( 'contextmenu', function () {
+			zoomContextMenuPinned = true;
+			cancelZoomHide();
+		} );
 		zoomPopover.addEventListener( 'pointerleave', function ( event ) {
 			const related = event.relatedTarget;
 
@@ -299,6 +309,26 @@
 			}
 
 			scheduleZoomHide();
+		} );
+
+		document.addEventListener( 'pointerdown', function ( event ) {
+			if ( ! zoomContextMenuPinned ) {
+				return;
+			}
+
+			const target = event.target;
+
+			if ( target instanceof Node && zoomPopover.contains( target ) ) {
+				return;
+			}
+
+			hidePhotoZoom();
+		} );
+
+		window.addEventListener( 'blur', function () {
+			if ( zoomContextMenuPinned ) {
+				zoomContextMenuPinned = false;
+			}
 		} );
 
 		// WCAG 1.4.13: Escapeキーでホバー中も即座に拡大プレビューを閉じられるようにする。
@@ -326,6 +356,7 @@
 	const stageEl = dialog ? dialog.querySelector( '.fas-toyama-camera-stage' ) : null;
 	const videoEl = document.getElementById( 'fas-toyama-camera-video' );
 	const overlayEl = document.getElementById( 'fas-toyama-camera-overlay' );
+	const previewEl = document.getElementById( 'fas-toyama-camera-preview' );
 	const canvasEl = document.getElementById( 'fas-toyama-camera-canvas' );
 	const statusEl = document.getElementById( 'fas-toyama-camera-status' );
 	const pageStatusEl = document.getElementById( 'fas-toyama-page-status' );
@@ -340,6 +371,7 @@
 		! stageEl ||
 		! videoEl ||
 		! overlayEl ||
+		! previewEl ||
 		! canvasEl ||
 		! statusEl ||
 		! captureBtn ||
@@ -797,10 +829,17 @@
 		const isTransparentFrame = 'circle' === frameId;
 		const targetMime = isTransparentFrame ? 'image/png' : 'image/jpeg';
 		const quality = isTransparentFrame ? undefined : 0.88;
+		let dataUrl = '';
+
+		try {
+			dataUrl = canvasEl.toDataURL( targetMime, quality );
+		} catch ( error ) {
+			dataUrl = '';
+		}
 
 		canvasEl.toBlob(
 			function ( blob ) {
-				callback( blob, targetMime );
+				callback( blob, targetMime, dataUrl );
 			},
 			targetMime,
 			quality
@@ -891,12 +930,14 @@
 	}
 
 	/**
-	 * 撮影プレビュー用のBlobとキャンバス表示を初期化する。
+	 * 撮影プレビュー用のBlobと表示要素を初期化する。
 	 */
 	function clearCapturedPreview() {
 		capturedBlob = null;
 		capturedMimeType = 'image/jpeg';
 		hasRawCapture = false;
+		previewEl.removeAttribute( 'src' );
+		previewEl.hidden = true;
 		canvasEl.hidden = true;
 		stageEl.classList.remove( 'is-preview-mode' );
 	}
@@ -917,16 +958,28 @@
 	}
 
 	/**
-	 * 撮影後プレビューモードのUI表示へ切り替える（blob URLを使わずcanvasを直接表示）。
+	 * 撮影後プレビューモードのUI表示へ切り替える。
+	 * 右クリックから画像を保存できるよう data URL の img で表示し、読み込み失敗時は canvas へフォールバックする。
 	 *
 	 * @param {Blob}    blob      キャプチャ済み画像Blob。
 	 * @param {string}  mimeType  画像のMIMEタイプ。
+	 * @param {string}  dataUrl   プレビュー表示用 Data URL。
 	 * @param {boolean} moveFocus 保存ボタンへフォーカス移動する場合は true。
 	 */
-	function showPreviewMode( blob, mimeType, moveFocus ) {
+	function showPreviewMode( blob, mimeType, dataUrl, moveFocus ) {
 		capturedBlob = blob;
 		capturedMimeType = mimeType;
-		canvasEl.hidden = false;
+
+		if ( dataUrl ) {
+			previewEl.src = dataUrl;
+			previewEl.hidden = false;
+			canvasEl.hidden = true;
+		} else {
+			previewEl.removeAttribute( 'src' );
+			previewEl.hidden = true;
+			canvasEl.hidden = false;
+		}
+
 		stageEl.classList.add( 'is-preview-mode' );
 		videoEl.hidden = true;
 		overlayEl.hidden = true;
@@ -942,6 +995,13 @@
 			saveBtn.focus();
 		}
 	}
+
+	previewEl.addEventListener( 'error', function () {
+		if ( ! previewEl.hidden && hasRawCapture ) {
+			previewEl.hidden = true;
+			canvasEl.hidden = false;
+		}
+	} );
 
 	/**
 	 * カメラエラーを日本語メッセージへ変換する。
@@ -1081,7 +1141,7 @@
 
 		hasRawCapture = true;
 
-		compositeCapturedFrame( selectedFrame, function ( blob, mimeType ) {
+		compositeCapturedFrame( selectedFrame, function ( blob, mimeType, dataUrl ) {
 			if ( ! blob ) {
 				hasRawCapture = false;
 				setStatus( i18n.captureFailed || '', 'error', true );
@@ -1089,7 +1149,7 @@
 			}
 
 			stopCamera();
-			showPreviewMode( blob, mimeType, true );
+			showPreviewMode( blob, mimeType, dataUrl, true );
 		} );
 	}
 
@@ -1345,10 +1405,10 @@
 
 			selectedFrame = target.value || 'none';
 
-			if ( hasRawCapture && ! canvasEl.hidden ) {
-				compositeCapturedFrame( selectedFrame, function ( blob, mimeType ) {
+			if ( hasRawCapture && ( ! previewEl.hidden || ! canvasEl.hidden ) ) {
+				compositeCapturedFrame( selectedFrame, function ( blob, mimeType, dataUrl ) {
 					if ( blob ) {
-						showPreviewMode( blob, mimeType, false );
+						showPreviewMode( blob, mimeType, dataUrl, false );
 					}
 				} );
 			} else {
