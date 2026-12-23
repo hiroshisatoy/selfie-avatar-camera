@@ -1,4 +1,4 @@
-# FAS Toyama User Photo Camera
+# Selfie Avatar Camera
 
 WordPress のユーザー一覧画面（`users.php`）およびプロフィール画面（`profile.php` / `user-edit.php`）に表示される自分のアイコン・プロフィール写真を、**その場でカメラ撮影した写真のみ**に変更できるプラグインです。
 

@@ -1,7 +1,7 @@
 {
 	"$schema": "https://playground.wordpress.net/blueprint-schema.json",
 	"meta": {
-		"title": "FAS Toyama User Photo Camera",
+		"title": "Selfie Avatar Camera",
 		"description": "ユーザー一覧画面のアイコンをその場でカメラ撮影した自分の写真に変更できる WordPress プラグインの検証環境",
 		"author": "hiroshisatoy"
 	},
