@@ -71,10 +71,12 @@ class Selfie_Avatar_Camera_Ajax_Handler {
 	/**
 	 * AJAXアクションフックを登録する。
 	 *
-	 * すべてログイン済みユーザー向け（wp_ajax_）のみ登録し、未ログインアクセスを遮断する。
+	 * 保存・削除（変更系）はログイン済みユーザー（wp_ajax_）のみ登録し、
+	 * 画像表示（配信）はサイト全体のアバター表示のため未ログイン（wp_ajax_nopriv_）にも公開する。
 	 *
 	 * @since 1.0.0
-	 * @since 1.6.0 認証付き画像配信エンドポイントを追加。
+	 * @since 1.6.0 画像配信エンドポイントを追加。
+	 * @since 1.7.0 画像配信エンドポイントを未ログインにも公開（保存・削除のみ認証必須）。
 	 *
 	 * @return void
 	 */
@@ -82,6 +84,7 @@ class Selfie_Avatar_Camera_Ajax_Handler {
 		add_action( 'wp_ajax_' . self::ACTION_SAVE, array( $this, 'handle_save_photo' ) );
 		add_action( 'wp_ajax_' . self::ACTION_DELETE, array( $this, 'handle_delete_photo' ) );
 		add_action( 'wp_ajax_' . self::ACTION_SERVE, array( $this, 'handle_serve_photo' ) );
+		add_action( 'wp_ajax_nopriv_' . self::ACTION_SERVE, array( $this, 'handle_serve_photo' ) );
 	}
 
 	/**
@@ -198,23 +201,22 @@ class Selfie_Avatar_Camera_Ajax_Handler {
 	}
 
 	/**
-	 * ユーザーメタに保存された写真を認証・権限検証付きで配信するAJAXハンドラ。
+	 * ユーザーメタに保存された写真を配信するAJAXハンドラ。
+	 *
+	 * 読み取り専用の公開アバター画像配信のため未ログインでもアクセス可能とし、
+	 * 撮影・変更・削除のみ認証・権限を必須とする。
 	 *
 	 * @since 1.6.0
+	 * @since 1.7.0 サイト全体のアバター表示向けに公開キャッシュ配信へ変更。
 	 *
 	 * @return void
 	 */
 	public function handle_serve_photo(): void {
-		// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Read-only authenticated image endpoint protected by capability check.
+		// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Public read-only avatar image endpoint.
 		$target_user_id = isset( $_GET['user_id'] ) ? absint( wp_unslash( $_GET['user_id'] ) ) : 0;
 
 		if ( $target_user_id <= 0 ) {
 			status_header( 404 );
-			exit;
-		}
-
-		if ( ! $this->current_user_can_view_user_photo( $target_user_id ) ) {
-			status_header( 403 );
 			exit;
 		}
 
@@ -232,8 +234,7 @@ class Selfie_Avatar_Camera_Ajax_Handler {
 
 			if ( $client_etag === $etag || $client_etag === 'W/' . $etag ) {
 				header( 'ETag: ' . $etag );
-				header( 'Cache-Control: private, max-age=31536000, immutable' );
-				header( 'Vary: Cookie' );
+				header( 'Cache-Control: public, max-age=31536000, immutable' );
 				status_header( 304 );
 				exit;
 			}
@@ -252,8 +253,7 @@ class Selfie_Avatar_Camera_Ajax_Handler {
 		header( 'X-Content-Type-Options: nosniff' );
 		header( "Content-Security-Policy: default-src 'none'; sandbox" );
 		header( 'ETag: ' . $etag );
-		header( 'Cache-Control: private, max-age=31536000, immutable' );
-		header( 'Vary: Cookie' );
+		header( 'Cache-Control: public, max-age=31536000, immutable' );
 
 		// phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Raw validated image binary with explicit Content-Type and nosniff header.
 		echo $photo['binary'];
@@ -292,27 +292,5 @@ class Selfie_Avatar_Camera_Ajax_Handler {
 			&& $user_id > 0
 			&& current_user_can( 'read' )
 			&& current_user_can( 'edit_user', $user_id );
-	}
-
-	/**
-	 * ログイン中ユーザーが対象ユーザーの写真を閲覧できるか検証する。
-	 *
-	 * @since 1.6.0
-	 *
-	 * @param int $target_user_id 閲覧対象ユーザーID。
-	 * @return bool 閲覧権限があればtrue。
-	 */
-	private function current_user_can_view_user_photo( int $target_user_id ): bool {
-		if ( ! is_user_logged_in() || ! current_user_can( 'read' ) ) {
-			return false;
-		}
-
-		$current_user_id = get_current_user_id();
-
-		if ( $current_user_id === $target_user_id ) {
-			return true;
-		}
-
-		return current_user_can( 'list_users' ) || current_user_can( 'edit_user', $target_user_id );
 	}
 }

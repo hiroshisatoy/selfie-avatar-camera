@@ -1052,7 +1052,7 @@
 				}
 			}
 
-			document.querySelectorAll( '.user-profile-picture img.avatar' ).forEach( function ( img ) {
+			document.querySelectorAll( '.user-profile-picture img.avatar, #wp-admin-bar-my-account img.avatar' ).forEach( function ( img ) {
 				targets.push( img );
 			} );
 

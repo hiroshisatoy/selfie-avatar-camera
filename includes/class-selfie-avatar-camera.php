@@ -34,14 +34,6 @@ class Selfie_Avatar_Camera {
 	private Selfie_Avatar_Camera_Ajax_Handler $ajax_handler;
 
 	/**
-	 * アバター差し替え対象エリア（ユーザー一覧テーブルまたはプロフィール画面フォーム）描画中フラグ。
-	 *
-	 * @since 1.0.0
-	 * @var bool
-	 */
-	private bool $in_avatar_area = false;
-
-	/**
 	 * コンストラクタ。
 	 *
 	 * @since 1.0.0
@@ -62,18 +54,21 @@ class Selfie_Avatar_Camera {
 	 *
 	 * @since 1.0.0
 	 * @since 1.1.0 プロフィール画面・ホバー拡大用のフックを追加。
+	 * @since 1.7.0 サイト全体のアバター差し替えに対応。
 	 *
 	 * @return void
 	 */
 	public function register(): void {
+		add_filter( 'pre_get_avatar_data', array( $this, 'filter_avatar_data' ), 99, 2 );
+
+		if ( ! is_admin() ) {
+			return;
+		}
+
 		$this->ajax_handler->register();
 
 		add_action( 'manage_users_extra_tablenav', array( $this, 'handle_users_tablenav' ), 10, 1 );
-		add_action( 'user_edit_form_tag', array( $this, 'start_profile_avatar_area' ) );
-		add_action( 'show_user_profile', array( $this, 'end_profile_avatar_area' ), 1 );
-		add_action( 'edit_user_profile', array( $this, 'end_profile_avatar_area' ), 1 );
 
-		add_filter( 'pre_get_avatar_data', array( $this, 'filter_avatar_data' ), 99, 2 );
 		add_filter( 'user_row_actions', array( $this, 'add_user_row_action' ), 10, 2 );
 		add_filter( 'user_profile_picture_description', array( $this, 'add_profile_picture_camera_button' ), 10, 2 );
 
@@ -84,7 +79,7 @@ class Selfie_Avatar_Camera {
 	}
 
 	/**
-	 * ユーザー一覧の前後タブナビを検知し、上部へ撮影ボタンを出力する。
+	 * ユーザー一覧のタブナビ上部へ撮影ボタンを出力する。
 	 *
 	 * @since 1.0.0
 	 *
@@ -92,88 +87,47 @@ class Selfie_Avatar_Camera {
 	 * @return void
 	 */
 	public function handle_users_tablenav( string $which ): void {
-		if ( ! $this->is_users_screen() ) {
+		if ( ! $this->is_users_screen() || 'top' !== $which ) {
 			return;
 		}
 
-		if ( 'top' === $which ) {
-			$this->in_avatar_area = true;
-
-			if ( $this->current_user_can_manage_own_photo() && current_user_can( 'list_users' ) ) {
-				$has_photo    = $this->storage->has_user_photo( get_current_user_id() );
-				$button_label = $has_photo
-					? __( '自分の写真を撮り直す', 'selfie-avatar-camera' )
-					: __( '自分の写真を撮影', 'selfie-avatar-camera' );
-				?>
-				<div class="alignleft actions selfie-avatar-camera-toolbar-actions">
-					<button
-						type="button"
-						class="button selfie-avatar-camera-open-camera-button"
-						data-selfie-avatar-camera-open-camera
-					>
-						<?php echo esc_html( $button_label ); ?>
-					</button>
-					<span
-						id="selfie-avatar-camera-page-status"
-						class="selfie-avatar-camera-page-status"
-						role="status"
-						aria-live="polite"
-					></span>
-				</div>
-				<?php
-			}
-
-			return;
-		}
-
-		if ( 'bottom' === $which ) {
-			$this->in_avatar_area = false;
+		if ( $this->current_user_can_manage_own_photo() && current_user_can( 'list_users' ) ) {
+			$has_photo    = $this->storage->has_user_photo( get_current_user_id() );
+			$button_label = $has_photo
+				? __( '自分の写真を撮り直す', 'selfie-avatar-camera' )
+				: __( '自分の写真を撮影', 'selfie-avatar-camera' );
+			?>
+			<div class="alignleft actions selfie-avatar-camera-toolbar-actions">
+				<button
+					type="button"
+					class="button selfie-avatar-camera-open-camera-button"
+					data-selfie-avatar-camera-open-camera
+				>
+					<?php echo esc_html( $button_label ); ?>
+				</button>
+				<span
+					id="selfie-avatar-camera-page-status"
+					class="selfie-avatar-camera-page-status"
+					role="status"
+					aria-live="polite"
+				></span>
+			</div>
+			<?php
 		}
 	}
 
 	/**
-	 * プロフィール画面フォーム開始時にアバター差し替えフラグを有効化する。
-	 *
-	 * 管理バーのアバターには影響させず、プロフィール写真欄のみ差し替えるために使用する。
-	 *
-	 * @since 1.1.0
-	 *
-	 * @return void
-	 */
-	public function start_profile_avatar_area(): void {
-		if ( $this->is_profile_screen() ) {
-			$this->in_avatar_area = true;
-		}
-	}
-
-	/**
-	 * プロフィール基本項目終了時にアバター差し替えフラグを無効化する。
-	 *
-	 * @since 1.1.0
-	 *
-	 * @return void
-	 */
-	public function end_profile_avatar_area(): void {
-		if ( $this->is_profile_screen() ) {
-			$this->in_avatar_area = false;
-		}
-	}
-
-	/**
-	 * ユーザー一覧テーブルおよびプロフィール写真欄の描画中のみ、撮影済み写真へアバターを差し替える。
+	 * 撮影済み写真が登録されているユーザーのアバターを差し替える。
 	 *
 	 * @since 1.0.0
 	 * @since 1.1.0 プロフィール画面のプロフィール写真欄にも対応。
+	 * @since 1.7.0 サイト全体（管理バー・フロントエンド・コメント等を含む）のget_avatar()へ適用。
 	 *
 	 * @param array $args        アバターデータ配列。
-	 * @param mixed $id_or_email ユーザーID・WP_User・メールアドレス等。
+	 * @param mixed $id_or_email ユーザーID・WP_User・WP_Post・WP_Comment・メールアドレス等。
 	 * @return array 差し替え後のアバターデータ配列。
 	 */
 	public function filter_avatar_data( array $args, mixed $id_or_email ): array {
-		if ( ! $this->in_avatar_area || ! $this->is_supported_screen() ) {
-			return $args;
-		}
-
 		$user_id = $this->extract_user_id( $id_or_email );
 
 		if ( $user_id <= 0 ) {
@@ -654,8 +608,9 @@ class Selfie_Avatar_Camera {
 	 * pre_get_avatar_dataの引数からユーザーIDを安全に取り出す。
 	 *
 	 * @since 1.0.0
+	 * @since 1.7.0 WP_Post・WP_Comment・メールアドレスからの解決に対応。
 	 *
-	 * @param mixed $id_or_email ユーザーID・WP_User・メール等。
+	 * @param mixed $id_or_email ユーザーID・WP_User・WP_Post・WP_Comment・メール等。
 	 * @return int ユーザーID（取得できない場合は0）。
 	 */
 	private function extract_user_id( mixed $id_or_email ): int {
@@ -665,6 +620,28 @@ class Selfie_Avatar_Camera {
 
 		if ( $id_or_email instanceof WP_User ) {
 			return absint( $id_or_email->ID );
+		}
+
+		if ( $id_or_email instanceof WP_Post ) {
+			return absint( $id_or_email->post_author );
+		}
+
+		if ( $id_or_email instanceof WP_Comment ) {
+			if ( ! empty( $id_or_email->user_id ) ) {
+				return absint( $id_or_email->user_id );
+			}
+
+			if ( ! empty( $id_or_email->comment_author_email ) && is_email( $id_or_email->comment_author_email ) ) {
+				$user = get_user_by( 'email', $id_or_email->comment_author_email );
+				return $user instanceof WP_User ? absint( $user->ID ) : 0;
+			}
+
+			return 0;
+		}
+
+		if ( is_string( $id_or_email ) && is_email( $id_or_email ) ) {
+			$user = get_user_by( 'email', $id_or_email );
+			return $user instanceof WP_User ? absint( $user->ID ) : 0;
 		}
 
 		return 0;
