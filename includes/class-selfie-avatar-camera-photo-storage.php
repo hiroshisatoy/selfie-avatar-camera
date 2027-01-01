@@ -14,7 +14,7 @@ if ( ! defined( 'ABSPATH' ) ) {
  * ユーザー撮影写真のデータベース（wp_usermeta）保存管理クラス。
  *
  * uploads ディレクトリにはファイルを保存せず、検証・再エンコード後の画像データを
- * ユーザーメタへ保存し、認証付きエンドポイント経由で配信する。
+ * ユーザーメタへ保存し、専用エンドポイント経由で配信する。
  *
  * @since 1.0.0
  * @since 1.6.0 uploads ファイル保存から wp_usermeta 保存へ移行。
@@ -160,10 +160,10 @@ class Selfie_Avatar_Camera_Photo_Storage {
 	}
 
 	/**
-	 * ユーザーの撮影済み写真を配信する認証付きURLを取得する。
+	 * ユーザーの撮影済み写真を配信するURLを取得する。
 	 *
 	 * @since 1.0.0
-	 * @since 1.6.0 認証付きAJAX配信エンドポイントURLを返す方式へ変更。
+	 * @since 1.6.0 AJAX配信エンドポイントURLを返す方式へ変更。
 	 *
 	 * @param int $user_id ユーザーID。
 	 * @return string 写真配信URL。存在しない場合は空文字。
@@ -331,7 +331,15 @@ class Selfie_Avatar_Camera_Photo_Storage {
 			require_once ABSPATH . 'wp-admin/includes/file.php';
 		}
 
-		$temp_base  = wp_tempnam( 'selfie-avatar-camera' );
+		$temp_base = wp_tempnam( 'selfie-avatar-camera' );
+
+		if ( ! is_string( $temp_base ) || '' === $temp_base ) {
+			return new WP_Error(
+				'selfie_avatar_camera_temp_file_error',
+				__( '一時ファイルの作成に失敗しました。', 'selfie-avatar-camera' )
+			);
+		}
+
 		$temp_dest  = $temp_base . '.' . $output_ext;
 		$saved_path = '';
 
@@ -370,11 +378,17 @@ class Selfie_Avatar_Camera_Photo_Storage {
 			);
 		}
 
+		try {
+			$token = bin2hex( random_bytes( 8 ) );
+		} catch ( Exception $exception ) {
+			$token = substr( hash( 'sha256', wp_generate_password( 32, true, true ) . $binary ), 0, 16 );
+		}
+
 		$record = array(
 			'mime' => $output_mime,
 			// phpcs:ignore WordPress.PHP.DiscouragedPHPFunctions.obfuscation_base64_encode -- Encoding validated image binary for user meta storage.
 			'data' => base64_encode( $binary ),
-			'hash' => substr( hash( 'sha256', $binary ), 0, 16 ),
+			'hash' => $token,
 		);
 
 		update_user_meta( $user_id, self::META_KEY_PHOTO, $record );

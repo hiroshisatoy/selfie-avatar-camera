@@ -128,6 +128,10 @@ class Selfie_Avatar_Camera {
 	 * @return array 差し替え後のアバターデータ配列。
 	 */
 	public function filter_avatar_data( array $args, mixed $id_or_email ): array {
+		if ( ! empty( $args['force_default'] ) ) {
+			return $args;
+		}
+
 		$user_id = $this->extract_user_id( $id_or_email );
 
 		if ( $user_id <= 0 ) {
@@ -285,8 +289,8 @@ class Selfie_Avatar_Camera {
 				'saving'           => __( '保存しています...', 'selfie-avatar-camera' ),
 				'deleting'         => __( '写真をリセットしています...', 'selfie-avatar-camera' ),
 				'insecureContext'  => __( 'カメラは HTTPS または localhost 環境でのみ利用できます。', 'selfie-avatar-camera' ),
-				'unsupported'      => __( 'このブラウザはカメラ撮影に対応していません。', 'selfie-avatar-camera' ),
-				'permissionDenied' => __( 'カメラの使用が許可されませんでした。ブラウザのカメラ権限（埋め込み表示の場合はiframeの許可設定）を確認してください。', 'selfie-avatar-camera' ),
+				'unsupported'      => __( 'このブラウザーはカメラ撮影に対応していません。', 'selfie-avatar-camera' ),
+				'permissionDenied' => __( 'カメラの使用が許可されませんでした。ブラウザーのカメラ権限（埋め込み表示の場合はiframeの許可設定）を確認してください。', 'selfie-avatar-camera' ),
 				'cameraNotFound'   => __( '利用できるカメラが見つかりませんでした。カメラの接続を確認してください。', 'selfie-avatar-camera' ),
 				'cameraInUse'      => __( 'カメラが他のアプリで使用中のため起動できませんでした。', 'selfie-avatar-camera' ),
 				'cameraFailed'     => __( 'カメラの起動に失敗しました。環境を確認してもう一度お試しください。', 'selfie-avatar-camera' ),

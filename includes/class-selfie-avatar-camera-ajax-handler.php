@@ -1,6 +1,6 @@
 <?php
 /**
- * 撮影写真の保存・削除・認証付き配信用AJAXハンドラクラス。
+ * 撮影写真の保存・削除・配信用AJAXハンドラクラス。
  *
  * @package Selfie_Avatar_Camera
  * @since   1.0.0
@@ -212,17 +212,19 @@ class Selfie_Avatar_Camera_Ajax_Handler {
 	 * @return void
 	 */
 	public function handle_serve_photo(): void {
-		// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Public read-only avatar image endpoint.
+		// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Public read-only avatar image endpoint validated by user_id and unguessable version token.
 		$target_user_id = isset( $_GET['user_id'] ) ? absint( wp_unslash( $_GET['user_id'] ) ) : 0;
+		// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Version token validated against stored random token via hash_equals().
+		$requested_hash = isset( $_GET['v'] ) && is_string( $_GET['v'] ) ? sanitize_text_field( wp_unslash( $_GET['v'] ) ) : '';
 
-		if ( $target_user_id <= 0 ) {
+		if ( $target_user_id <= 0 || 1 !== preg_match( '/^[a-f0-9]{16}$/', $requested_hash ) ) {
 			status_header( 404 );
 			exit;
 		}
 
 		$photo = $this->storage->get_user_photo_binary( $target_user_id );
 
-		if ( null === $photo ) {
+		if ( null === $photo || ! hash_equals( $photo['hash'], $requested_hash ) ) {
 			status_header( 404 );
 			exit;
 		}
@@ -233,6 +235,8 @@ class Selfie_Avatar_Camera_Ajax_Handler {
 			$client_etag = trim( sanitize_text_field( wp_unslash( $_SERVER['HTTP_IF_NONE_MATCH'] ) ) );
 
 			if ( $client_etag === $etag || $client_etag === 'W/' . $etag ) {
+				header_remove( 'Expires' );
+				header_remove( 'Pragma' );
 				header( 'ETag: ' . $etag );
 				header( 'Cache-Control: public, max-age=31536000, immutable' );
 				status_header( 304 );
@@ -246,6 +250,8 @@ class Selfie_Avatar_Camera_Ajax_Handler {
 			ob_end_clean();
 		}
 
+		header_remove( 'Expires' );
+		header_remove( 'Pragma' );
 		status_header( 200 );
 		header( 'Content-Type: ' . $photo['mime'] );
 		header( 'Content-Length: ' . (string) strlen( $photo['binary'] ) );
