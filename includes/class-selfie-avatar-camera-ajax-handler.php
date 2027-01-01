@@ -212,12 +212,22 @@ class Selfie_Avatar_Camera_Ajax_Handler {
 	 * @return void
 	 */
 	public function handle_serve_photo(): void {
+		$method = $this->get_request_method();
+
+		if ( ! in_array( $method, array( 'GET', 'HEAD' ), true ) ) {
+			header( 'Allow: GET, HEAD' );
+			header( 'X-Content-Type-Options: nosniff' );
+			status_header( 405 );
+			exit;
+		}
+
 		// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Public read-only avatar image endpoint validated by user_id and unguessable version token.
 		$target_user_id = isset( $_GET['user_id'] ) ? absint( wp_unslash( $_GET['user_id'] ) ) : 0;
 		// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Version token validated against stored random token via hash_equals().
 		$requested_hash = isset( $_GET['v'] ) && is_string( $_GET['v'] ) ? sanitize_text_field( wp_unslash( $_GET['v'] ) ) : '';
 
 		if ( $target_user_id <= 0 || 1 !== preg_match( '/^[a-f0-9]{16}$/', $requested_hash ) ) {
+			header( 'X-Content-Type-Options: nosniff' );
 			status_header( 404 );
 			exit;
 		}
@@ -225,6 +235,7 @@ class Selfie_Avatar_Camera_Ajax_Handler {
 		$photo = $this->storage->get_user_photo_binary( $target_user_id );
 
 		if ( null === $photo || ! hash_equals( $photo['hash'], $requested_hash ) ) {
+			header( 'X-Content-Type-Options: nosniff' );
 			status_header( 404 );
 			exit;
 		}
@@ -261,9 +272,27 @@ class Selfie_Avatar_Camera_Ajax_Handler {
 		header( 'ETag: ' . $etag );
 		header( 'Cache-Control: public, max-age=31536000, immutable' );
 
-		// phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Raw validated image binary with explicit Content-Type and nosniff header.
-		echo $photo['binary'];
+		if ( 'HEAD' !== $method ) {
+			// phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Raw validated image binary with explicit Content-Type and nosniff header.
+			echo $photo['binary'];
+		}
+
 		exit;
+	}
+
+	/**
+	 * 現在のHTTPリクエストメソッドを大文字で取得する。
+	 *
+	 * @since 1.8.0
+	 *
+	 * @return string HTTPメソッド名（不明時は空文字）。
+	 */
+	private function get_request_method(): string {
+		if ( ! isset( $_SERVER['REQUEST_METHOD'] ) || ! is_string( $_SERVER['REQUEST_METHOD'] ) ) {
+			return '';
+		}
+
+		return strtoupper( sanitize_text_field( wp_unslash( $_SERVER['REQUEST_METHOD'] ) ) );
 	}
 
 	/**
@@ -274,11 +303,7 @@ class Selfie_Avatar_Camera_Ajax_Handler {
 	 * @return bool POSTリクエストであればtrue。
 	 */
 	private function is_post_request(): bool {
-		if ( ! isset( $_SERVER['REQUEST_METHOD'] ) || ! is_string( $_SERVER['REQUEST_METHOD'] ) ) {
-			return false;
-		}
-
-		return 'POST' === strtoupper( sanitize_text_field( wp_unslash( $_SERVER['REQUEST_METHOD'] ) ) );
+		return 'POST' === $this->get_request_method();
 	}
 
 	/**

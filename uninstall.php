@@ -10,6 +10,8 @@ if ( ! defined( 'WP_UNINSTALL_PLUGIN' ) ) {
 	exit;
 }
 
+delete_metadata( 'user', 0, 'selfie_avatar_camera_meta', '', true );
+delete_metadata( 'user', 0, 'selfie_avatar_camera_data', '', true );
 delete_metadata( 'user', 0, 'selfie_avatar_camera_photo', '', true );
 delete_metadata( 'user', 0, 'selfie_avatar_camera_file', '', true );
 

@@ -13,21 +13,38 @@ if ( ! defined( 'ABSPATH' ) ) {
 /**
  * ユーザー撮影写真のデータベース（wp_usermeta）保存管理クラス。
  *
- * uploads ディレクトリにはファイルを保存せず、検証・再エンコード後の画像データを
- * ユーザーメタへ保存し、専用エンドポイント経由で配信する。
+ * uploads ディレクトリにはファイルを保存せず、検証・再エンコード後のメタ情報と
+ * 画像データ本体を分離してユーザーメタへ保存し、専用エンドポイント経由で配信する。
  *
  * @since 1.0.0
  * @since 1.6.0 uploads ファイル保存から wp_usermeta 保存へ移行。
+ * @since 1.8.0 メタ情報と画像データ本体のユーザーメタキーを分離。
  */
 class Selfie_Avatar_Camera_Photo_Storage {
 
 	/**
-	 * 写真データ（MIME・Base64・ハッシュ）を保存するユーザーメタキー。
+	 * 写真メタ情報（MIME・トークン）を保存するユーザーメタキー。
+	 *
+	 * @since 1.8.0
+	 * @var string
+	 */
+	public const META_KEY_META = 'selfie_avatar_camera_meta';
+
+	/**
+	 * 写真データ本体（Base64）を保存するユーザーメタキー。
+	 *
+	 * @since 1.8.0
+	 * @var string
+	 */
+	public const META_KEY_DATA = 'selfie_avatar_camera_data';
+
+	/**
+	 * 旧バージョン（v1.6.0〜v1.7.1）で使用していた統合ユーザーメタキー。
 	 *
 	 * @since 1.6.0
 	 * @var string
 	 */
-	public const META_KEY_PHOTO = 'selfie_avatar_camera_photo';
+	public const META_KEY_LEGACY_PHOTO = 'selfie_avatar_camera_photo';
 
 	/**
 	 * 旧バージョン（ファイル保存方式）で使用していたユーザーメタキー。
@@ -93,69 +110,103 @@ class Selfie_Avatar_Camera_Photo_Storage {
 	);
 
 	/**
-	 * ユーザーに紐づく保存済み写真レコードを検証付きで取得する。
+	 * ユーザーに紐づく写真メタ情報（MIME・トークン）のみを軽量に取得する。
 	 *
-	 * @since 1.6.0
+	 * 画像本体（Base64）を読み込まずにURL生成や存在確認を行うために使用する。
+	 *
+	 * @since 1.8.0
 	 *
 	 * @param int $user_id ユーザーID。
-	 * @return array{mime: string, data: string, hash: string}|null 妥当なレコード、未設定または不正時はnull。
+	 * @return array{mime: string, hash: string}|null 妥当なメタ情報、未設定または不正時はnull。
 	 */
-	public function get_user_photo_record( int $user_id ): ?array {
+	public function get_user_photo_meta( int $user_id ): ?array {
 		if ( $user_id <= 0 ) {
 			return null;
 		}
 
-		$record = get_user_meta( $user_id, self::META_KEY_PHOTO, true );
+		$meta = get_user_meta( $user_id, self::META_KEY_META, true );
 
-		if ( ! is_array( $record ) ) {
-			return null;
+		if ( is_array( $meta ) ) {
+			$validated = $this->validate_photo_meta( $meta );
+
+			if ( null !== $validated ) {
+				return $validated;
+			}
 		}
 
-		$mime = isset( $record['mime'] ) && is_string( $record['mime'] ) ? $record['mime'] : '';
-		$data = isset( $record['data'] ) && is_string( $record['data'] ) ? $record['data'] : '';
-		$hash = isset( $record['hash'] ) && is_string( $record['hash'] ) ? $record['hash'] : '';
+		// 旧バージョン（v1.6.0〜v1.7.1）の統合キーからの後方互換フォールバック。
+		$legacy = get_user_meta( $user_id, self::META_KEY_LEGACY_PHOTO, true );
 
-		if (
-			! in_array( $mime, self::OUTPUT_MIME_TYPES, true ) ||
-			'' === $data ||
-			1 !== preg_match( '/^[a-f0-9]{16}$/', $hash )
-		) {
-			return null;
+		if ( is_array( $legacy ) && ! empty( $legacy['data'] ) && is_string( $legacy['data'] ) ) {
+			return $this->validate_photo_meta( $legacy );
 		}
 
-		return array(
-			'mime' => $mime,
-			'data' => $data,
-			'hash' => $hash,
-		);
+		return null;
 	}
 
 	/**
 	 * ユーザーの撮影済み写真バイナリとメタ情報を取得する。
 	 *
 	 * @since 1.6.0
+	 * @since 1.8.0 分離キーを優先し、旧統合キーへフォールバック。
 	 *
 	 * @param int $user_id ユーザーID。
 	 * @return array{mime: string, binary: string, hash: string}|null バイナリデータ配列、取得不可時はnull。
 	 */
 	public function get_user_photo_binary( int $user_id ): ?array {
-		$record = $this->get_user_photo_record( $user_id );
+		if ( $user_id <= 0 ) {
+			return null;
+		}
 
-		if ( null === $record ) {
+		$mime = '';
+		$hash = '';
+		$data = '';
+
+		$meta = get_user_meta( $user_id, self::META_KEY_META, true );
+
+		if ( is_array( $meta ) ) {
+			$validated = $this->validate_photo_meta( $meta );
+
+			if ( null !== $validated ) {
+				$stored_data = get_user_meta( $user_id, self::META_KEY_DATA, true );
+
+				if ( is_string( $stored_data ) && '' !== $stored_data ) {
+					$mime = $validated['mime'];
+					$hash = $validated['hash'];
+					$data = $stored_data;
+				}
+			}
+		}
+
+		if ( '' === $data ) {
+			$legacy = get_user_meta( $user_id, self::META_KEY_LEGACY_PHOTO, true );
+
+			if ( is_array( $legacy ) && isset( $legacy['data'] ) && is_string( $legacy['data'] ) && '' !== $legacy['data'] ) {
+				$validated = $this->validate_photo_meta( $legacy );
+
+				if ( null !== $validated ) {
+					$mime = $validated['mime'];
+					$hash = $validated['hash'];
+					$data = $legacy['data'];
+				}
+			}
+		}
+
+		if ( '' === $data ) {
 			return null;
 		}
 
 		// phpcs:ignore WordPress.PHP.DiscouragedPHPFunctions.obfuscation_base64_decode -- Decoding validated image binary stored in user meta.
-		$binary = base64_decode( $record['data'], true );
+		$binary = base64_decode( $data, true );
 
 		if ( false === $binary || '' === $binary ) {
 			return null;
 		}
 
 		return array(
-			'mime'   => $record['mime'],
+			'mime'   => $mime,
 			'binary' => $binary,
-			'hash'   => $record['hash'],
+			'hash'   => $hash,
 		);
 	}
 
@@ -169,9 +220,9 @@ class Selfie_Avatar_Camera_Photo_Storage {
 	 * @return string 写真配信URL。存在しない場合は空文字。
 	 */
 	public function get_user_photo_url( int $user_id ): string {
-		$record = $this->get_user_photo_record( $user_id );
+		$meta = $this->get_user_photo_meta( $user_id );
 
-		if ( null === $record ) {
+		if ( null === $meta ) {
 			return '';
 		}
 
@@ -179,7 +230,7 @@ class Selfie_Avatar_Camera_Photo_Storage {
 			array(
 				'action'  => Selfie_Avatar_Camera_Ajax_Handler::ACTION_SERVE,
 				'user_id' => $user_id,
-				'v'       => $record['hash'],
+				'v'       => $meta['hash'],
 			),
 			admin_url( 'admin-ajax.php' )
 		);
@@ -200,7 +251,7 @@ class Selfie_Avatar_Camera_Photo_Storage {
 	 * @return bool 撮影済み写真が存在すればtrue。
 	 */
 	public function has_user_photo( int $user_id ): bool {
-		return null !== $this->get_user_photo_record( $user_id );
+		return null !== $this->get_user_photo_meta( $user_id );
 	}
 
 	/**
@@ -212,6 +263,7 @@ class Selfie_Avatar_Camera_Photo_Storage {
 	 * @since 1.0.0
 	 * @since 1.1.0 透過PNG（丸切り抜きフレーム）保存に対応。
 	 * @since 1.6.0 wp_usermeta 保存方式および高解像度制限を追加。
+	 * @since 1.8.0 メタ情報と画像データ本体のキー分離保存へ移行。
 	 *
 	 * @param int   $user_id 対象ユーザーID。
 	 * @param array $file    送信された撮影画像データ配列（tmp_name, size, error）。
@@ -239,7 +291,7 @@ class Selfie_Avatar_Camera_Photo_Storage {
 		if ( $file_size <= 0 || $file_size > self::MAX_FILE_SIZE ) {
 			return new WP_Error(
 				'selfie_avatar_camera_invalid_size',
-				__( '撮影画像のサイズが上限（2MB）を超えているか不正です。', 'selfie-avatar-camera' )
+				__( '撮影画像のサイズが上限 (2MB) を超えているか不正です。', 'selfie-avatar-camera' )
 			);
 		}
 
@@ -366,7 +418,7 @@ class Selfie_Avatar_Camera_Photo_Storage {
 				wp_delete_file( $temp_dest );
 			}
 
-			if ( is_string( $temp_base ) && '' !== $temp_base && is_file( $temp_base ) ) {
+			if ( is_file( $temp_base ) ) {
 				wp_delete_file( $temp_base );
 			}
 		}
@@ -384,14 +436,15 @@ class Selfie_Avatar_Camera_Photo_Storage {
 			$token = substr( hash( 'sha256', wp_generate_password( 32, true, true ) . $binary ), 0, 16 );
 		}
 
-		$record = array(
+		$meta = array(
 			'mime' => $output_mime,
-			// phpcs:ignore WordPress.PHP.DiscouragedPHPFunctions.obfuscation_base64_encode -- Encoding validated image binary for user meta storage.
-			'data' => base64_encode( $binary ),
 			'hash' => $token,
 		);
 
-		update_user_meta( $user_id, self::META_KEY_PHOTO, $record );
+		// phpcs:ignore WordPress.PHP.DiscouragedPHPFunctions.obfuscation_base64_encode -- Encoding validated image binary for user meta storage.
+		update_user_meta( $user_id, self::META_KEY_DATA, base64_encode( $binary ) );
+		update_user_meta( $user_id, self::META_KEY_META, $meta );
+		delete_user_meta( $user_id, self::META_KEY_LEGACY_PHOTO );
 		delete_user_meta( $user_id, self::META_KEY_LEGACY_FILE );
 
 		$photo_url = $this->get_user_photo_url( $user_id );
@@ -419,10 +472,37 @@ class Selfie_Avatar_Camera_Photo_Storage {
 			return false;
 		}
 
-		delete_user_meta( $user_id, self::META_KEY_PHOTO );
+		delete_user_meta( $user_id, self::META_KEY_META );
+		delete_user_meta( $user_id, self::META_KEY_DATA );
+		delete_user_meta( $user_id, self::META_KEY_LEGACY_PHOTO );
 		delete_user_meta( $user_id, self::META_KEY_LEGACY_FILE );
 
 		return true;
+	}
+
+	/**
+	 * 写真メタ配列の妥当性を検証する。
+	 *
+	 * @since 1.8.0
+	 *
+	 * @param array $meta 検証対象の配列。
+	 * @return array{mime: string, hash: string}|null 妥当なら正規化配列、不正ならnull。
+	 */
+	private function validate_photo_meta( array $meta ): ?array {
+		$mime = isset( $meta['mime'] ) && is_string( $meta['mime'] ) ? $meta['mime'] : '';
+		$hash = isset( $meta['hash'] ) && is_string( $meta['hash'] ) ? $meta['hash'] : '';
+
+		if (
+			! in_array( $mime, self::OUTPUT_MIME_TYPES, true ) ||
+			1 !== preg_match( '/^[a-f0-9]{16}$/', $hash )
+		) {
+			return null;
+		}
+
+		return array(
+			'mime' => $mime,
+			'hash' => $hash,
+		);
 	}
 
 	/**

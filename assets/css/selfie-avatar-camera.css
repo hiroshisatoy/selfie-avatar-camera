@@ -35,6 +35,12 @@
 	cursor: zoom-in;
 }
 
+#the-list img.avatar:focus-visible,
+.user-profile-picture img.avatar:focus-visible {
+	outline: 2px solid #2271b1;
+	outline-offset: 2px;
+}
+
 /* クリック拡大モーダル */
 dialog.selfie-avatar-camera-photo-zoom {
 	max-inline-size: min(92vw, 360px);

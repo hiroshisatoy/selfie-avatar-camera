@@ -267,14 +267,15 @@ class Selfie_Avatar_Camera {
 			)
 		);
 
-		$current_user_id = get_current_user_id();
-		$config          = array(
-			'ajaxUrl'       => admin_url( 'admin-ajax.php' ),
-			'nonce'         => wp_create_nonce( Selfie_Avatar_Camera_Ajax_Handler::NONCE_ACTION ),
-			'saveAction'    => Selfie_Avatar_Camera_Ajax_Handler::ACTION_SAVE,
-			'deleteAction'  => Selfie_Avatar_Camera_Ajax_Handler::ACTION_DELETE,
+		$current_user_id   = get_current_user_id();
+		$can_manage_camera = $this->can_manage_camera_on_hook( $hook_suffix );
+		$config            = array(
+			'ajaxUrl'       => $can_manage_camera ? admin_url( 'admin-ajax.php' ) : '',
+			'nonce'         => $can_manage_camera ? wp_create_nonce( Selfie_Avatar_Camera_Ajax_Handler::NONCE_ACTION ) : '',
+			'saveAction'    => $can_manage_camera ? Selfie_Avatar_Camera_Ajax_Handler::ACTION_SAVE : '',
+			'deleteAction'  => $can_manage_camera ? Selfie_Avatar_Camera_Ajax_Handler::ACTION_DELETE : '',
 			'currentUserId' => $current_user_id,
-			'hasPhoto'      => $this->storage->has_user_photo( $current_user_id ),
+			'hasPhoto'      => $can_manage_camera ? $this->storage->has_user_photo( $current_user_id ) : false,
 			'imageSize'     => Selfie_Avatar_Camera_Photo_Storage::IMAGE_SIZE,
 			'screen'        => $hook_suffix,
 			'i18n'          => array(
@@ -283,6 +284,7 @@ class Selfie_Avatar_Camera {
 				'rowTake'          => __( '写真を撮る', 'selfie-avatar-camera' ),
 				'rowRetake'        => __( '写真を撮り直す', 'selfie-avatar-camera' ),
 				'resetLabel'       => __( '写真をリセット', 'selfie-avatar-camera' ),
+				'zoomOpenHint'     => __( 'プロフィール写真を拡大表示', 'selfie-avatar-camera' ),
 				'cameraStarting'   => __( 'カメラを起動しています...', 'selfie-avatar-camera' ),
 				'cameraReady'      => __( 'カメラの準備ができました。フレームを選んで「撮影する」を押してください。', 'selfie-avatar-camera' ),
 				'previewReady'     => __( 'この写真でよければ「この写真を保存」を押してください。', 'selfie-avatar-camera' ),
@@ -290,13 +292,14 @@ class Selfie_Avatar_Camera {
 				'deleting'         => __( '写真をリセットしています...', 'selfie-avatar-camera' ),
 				'insecureContext'  => __( 'カメラは HTTPS または localhost 環境でのみ利用できます。', 'selfie-avatar-camera' ),
 				'unsupported'      => __( 'このブラウザーはカメラ撮影に対応していません。', 'selfie-avatar-camera' ),
-				'permissionDenied' => __( 'カメラの使用が許可されませんでした。ブラウザーのカメラ権限（埋め込み表示の場合はiframeの許可設定）を確認してください。', 'selfie-avatar-camera' ),
+				'permissionDenied' => __( 'カメラの使用が許可されませんでした。ブラウザーのカメラ権限 (埋め込み表示の場合は iframe の許可設定) を確認してください。', 'selfie-avatar-camera' ),
 				'cameraNotFound'   => __( '利用できるカメラが見つかりませんでした。カメラの接続を確認してください。', 'selfie-avatar-camera' ),
 				'cameraInUse'      => __( 'カメラが他のアプリで使用中のため起動できませんでした。', 'selfie-avatar-camera' ),
 				'cameraFailed'     => __( 'カメラの起動に失敗しました。環境を確認してもう一度お試しください。', 'selfie-avatar-camera' ),
 				'captureFailed'    => __( '写真のキャプチャに失敗しました。もう一度撮影してください。', 'selfie-avatar-camera' ),
 				'saveFailed'       => __( '写真の保存に失敗しました。時間をおいて再度お試しください。', 'selfie-avatar-camera' ),
 				'deleteFailed'     => __( '写真のリセットに失敗しました。時間をおいて再度お試しください。', 'selfie-avatar-camera' ),
+				'sessionExpired'   => __( 'ページの有効期限が切れました。再読み込みしてからもう一度お試しください。', 'selfie-avatar-camera' ),
 			),
 		);
 
@@ -321,7 +324,7 @@ class Selfie_Avatar_Camera {
 
 		$this->render_hover_zoom_popover();
 
-		if ( $this->current_user_can_manage_own_photo() ) {
+		if ( $this->can_render_camera_dialog_on_current_screen() ) {
 			$this->render_camera_dialog();
 		}
 	}
@@ -344,9 +347,9 @@ class Selfie_Avatar_Camera {
 		>
 			<div class="selfie-avatar-camera-photo-zoom__inner">
 				<header class="selfie-avatar-camera-photo-zoom__header">
-					<h1 id="selfie-avatar-camera-photo-zoom-title" class="selfie-avatar-camera-photo-zoom__title">
+					<h2 id="selfie-avatar-camera-photo-zoom-title" class="selfie-avatar-camera-photo-zoom__title">
 						<?php esc_html_e( 'プロフィール写真', 'selfie-avatar-camera' ); ?>
-					</h1>
+					</h2>
 					<button
 						type="button"
 						class="selfie-avatar-camera-camera-dialog__close"
@@ -395,9 +398,9 @@ class Selfie_Avatar_Camera {
 		>
 			<div class="selfie-avatar-camera-camera-dialog__inner">
 				<header class="selfie-avatar-camera-camera-dialog__header">
-					<h1 id="selfie-avatar-camera-camera-dialog-title" class="selfie-avatar-camera-camera-dialog__title">
+					<h2 id="selfie-avatar-camera-camera-dialog-title" class="selfie-avatar-camera-camera-dialog__title">
 						<?php esc_html_e( '自分の写真を撮影', 'selfie-avatar-camera' ); ?>
-					</h1>
+					</h2>
 					<button
 						type="button"
 						class="selfie-avatar-camera-camera-dialog__close"
@@ -471,7 +474,7 @@ class Selfie_Avatar_Camera {
 					</fieldset>
 
 					<p class="selfie-avatar-camera-camera-dialog__hint">
-						<?php esc_html_e( 'その場でカメラ撮影した写真のみアイコンに設定できます（選択したフレームやメガネがリアルタイムで反映されます）。', 'selfie-avatar-camera' ); ?>
+						<?php esc_html_e( 'その場でカメラ撮影した写真のみアイコンに設定できます (選択したフレームやメガネがリアルタイムで反映されます)。', 'selfie-avatar-camera' ); ?>
 					</p>
 				</div>
 
@@ -561,6 +564,87 @@ class Selfie_Avatar_Camera {
 			&& $user_id > 0
 			&& current_user_can( 'read' )
 			&& current_user_can( 'edit_user', $user_id );
+	}
+
+	/**
+	 * 指定フックサフィックスの画面で自分のカメラ撮影UIを有効化すべきか判定する。
+	 *
+	 * 他ユーザーの編集画面（user-edit.php?user_id=他人）では不要なNonceや撮影モーダルを出さない。
+	 *
+	 * @since 1.8.0
+	 *
+	 * @param string $hook_suffix 管理画面フックサフィックス。
+	 * @return bool 有効化すべきであればtrue。
+	 */
+	private function can_manage_camera_on_hook( string $hook_suffix ): bool {
+		if ( ! $this->current_user_can_manage_own_photo() ) {
+			return false;
+		}
+
+		if ( 'users.php' === $hook_suffix ) {
+			return current_user_can( 'list_users' );
+		}
+
+		if ( 'profile.php' === $hook_suffix ) {
+			return true;
+		}
+
+		if ( 'user-edit.php' === $hook_suffix ) {
+			return $this->is_editing_own_user_id();
+		}
+
+		return false;
+	}
+
+	/**
+	 * 現在の画面でカメラ撮影モーダルを出力すべきか判定する。
+	 *
+	 * @since 1.8.0
+	 *
+	 * @return bool 出力すべきであればtrue。
+	 */
+	private function can_render_camera_dialog_on_current_screen(): bool {
+		if ( ! $this->current_user_can_manage_own_photo() ) {
+			return false;
+		}
+
+		if ( $this->is_users_screen() ) {
+			return current_user_can( 'list_users' );
+		}
+
+		if ( ! function_exists( 'get_current_screen' ) ) {
+			return false;
+		}
+
+		$screen = get_current_screen();
+
+		if ( ! $screen instanceof WP_Screen ) {
+			return false;
+		}
+
+		if ( 'profile' === $screen->id ) {
+			return true;
+		}
+
+		if ( 'user-edit' === $screen->id ) {
+			return $this->is_editing_own_user_id();
+		}
+
+		return false;
+	}
+
+	/**
+	 * user-edit.php で表示中の対象ユーザーがログイン中ユーザー本人か判定する。
+	 *
+	 * @since 1.8.0
+	 *
+	 * @return bool 本人であればtrue。
+	 */
+	private function is_editing_own_user_id(): bool {
+		// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Comparing current screen target user_id for conditional UI output only.
+		$edited_user_id = isset( $_GET['user_id'] ) ? absint( wp_unslash( $_GET['user_id'] ) ) : 0;
+
+		return $edited_user_id > 0 && $edited_user_id === get_current_user_id();
 	}
 
 	/**

@@ -2,7 +2,7 @@
 /**
  * Plugin Name:       Selfie Avatar Camera
  * Description:       プロフィール写真（アバター）を、その場でカメラ撮影した自分の写真に変更できるプラグインです。
- * Version:           1.7.1
+ * Version:           1.8.0
  * Requires at least: 7.2
  * Requires PHP:      8.3
  * Author:            Furukawa, Araki, Sato
@@ -17,7 +17,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
-define( 'SELFIE_AVATAR_CAMERA_VERSION', '1.7.1' );
+define( 'SELFIE_AVATAR_CAMERA_VERSION', '1.8.0' );
 define( 'SELFIE_AVATAR_CAMERA_FILE', __FILE__ );
 define( 'SELFIE_AVATAR_CAMERA_DIR', plugin_dir_path( __FILE__ ) );
 define( 'SELFIE_AVATAR_CAMERA_URL', plugin_dir_url( __FILE__ ) );

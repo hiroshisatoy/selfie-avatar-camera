@@ -52,6 +52,25 @@
 	const zoomImage = document.getElementById( 'selfie-avatar-camera-photo-zoom-image' );
 	const zoomTitle = document.getElementById( 'selfie-avatar-camera-photo-zoom-title' );
 	const defaultZoomTitle = zoomTitle ? zoomTitle.textContent.trim() : '';
+	let lastZoomTrigger = null;
+
+	/**
+	 * 拡大対象アバターにキーボードフォーカスとロールを付与する。
+	 */
+	function initZoomableAvatars() {
+		const hint = i18n.zoomOpenHint || defaultZoomTitle;
+
+		document.querySelectorAll( '#the-list img.avatar, .user-profile-picture img.avatar' ).forEach( function ( avatar ) {
+			if ( ! ( avatar instanceof HTMLImageElement ) ) {
+				return;
+			}
+
+			const caption = resolveZoomCaption( avatar );
+			avatar.setAttribute( 'tabindex', '0' );
+			avatar.setAttribute( 'role', 'button' );
+			avatar.setAttribute( 'aria-label', caption ? caption + ' - ' + hint : hint );
+		} );
+	}
 
 	/**
 	 * 拡大対象となるアバター画像か判定する。
@@ -167,6 +186,7 @@
 		}
 
 		const caption = resolveZoomCaption( img );
+		lastZoomTrigger = img;
 		zoomImage.src = zoomUrl;
 		zoomImage.alt = caption || defaultZoomTitle;
 
@@ -178,6 +198,8 @@
 	}
 
 	if ( zoomDialog && zoomImage ) {
+		initZoomableAvatars();
+
 		document.addEventListener( 'click', function ( event ) {
 			const avatar = findZoomableAvatar( event.target );
 
@@ -199,9 +221,28 @@
 			}
 		} );
 
+		document.addEventListener( 'keydown', function ( event ) {
+			if ( 'Enter' !== event.key && ' ' !== event.key ) {
+				return;
+			}
+
+			const avatar = findZoomableAvatar( event.target );
+
+			if ( avatar ) {
+				event.preventDefault();
+				showPhotoZoom( avatar );
+			}
+		} );
+
 		zoomDialog.addEventListener( 'close', function () {
 			zoomImage.removeAttribute( 'src' );
 			zoomDialog.returnValue = '';
+
+			if ( lastZoomTrigger && lastZoomTrigger.isConnected ) {
+				lastZoomTrigger.focus();
+			}
+
+			lastZoomTrigger = null;
 		} );
 
 		attachLightDismissFallback( zoomDialog, function () {
@@ -253,6 +294,42 @@
 	let hasPhoto = Boolean( config.hasPhoto );
 	let selectedFrame = 'none';
 	let cameraSessionId = 0;
+	let lastCameraTrigger = null;
+
+	/**
+	 * Fetchレスポンスを安全にJSONパースする。
+	 *
+	 * @param {Response} response Fetchレスポンス。
+	 * @return {Promise<object|null>} パース結果。JSON以外の場合はnull。
+	 */
+	async function parseJsonSafely( response ) {
+		try {
+			const parsed = await response.json();
+			return parsed && 'object' === typeof parsed ? parsed : null;
+		} catch ( error ) {
+			return null;
+		}
+	}
+
+	/**
+	 * AJAXエラーレスポンスから表示用メッセージを解決する。
+	 *
+	 * @param {Response}    response        Fetchレスポンス。
+	 * @param {object|null} payload         パース済みJSONオブジェクト。
+	 * @param {string}      fallbackMessage 汎用エラーメッセージ。
+	 * @return {string} 表示用エラーメッセージ。
+	 */
+	function resolveAjaxErrorMessage( response, payload, fallbackMessage ) {
+		if ( payload && payload.data && 'string' === typeof payload.data.message && payload.data.message ) {
+			return payload.data.message;
+		}
+
+		if ( 403 === response.status && i18n.sessionExpired ) {
+			return i18n.sessionExpired;
+		}
+
+		return fallbackMessage || '';
+	}
 
 	/**
 	 * 今日の日付を YYYY.MM.DD 形式で返す（写真フレーム用）。
@@ -1107,14 +1184,10 @@
 				credentials: 'same-origin',
 				body: formData,
 			} );
-			const payload = await response.json();
+			const payload = await parseJsonSafely( response );
 
 			if ( ! response.ok || ! payload || ! payload.success ) {
-				const errorMessage =
-					payload && payload.data && payload.data.message
-						? payload.data.message
-						: i18n.saveFailed || '';
-				setStatus( errorMessage, 'error', true );
+				setStatus( resolveAjaxErrorMessage( response, payload, i18n.saveFailed ), 'error', true );
 				return;
 			}
 
@@ -1155,13 +1228,10 @@
 				credentials: 'same-origin',
 				body: formData,
 			} );
-			const payload = await response.json();
+			const payload = await parseJsonSafely( response );
 
 			if ( ! response.ok || ! payload || ! payload.success ) {
-				const errorMessage =
-					payload && payload.data && payload.data.message
-						? payload.data.message
-						: i18n.deleteFailed || '';
+				const errorMessage = resolveAjaxErrorMessage( response, payload, i18n.deleteFailed );
 
 				if ( wasDialogOpen ) {
 					setStatus( errorMessage, 'error', true );
@@ -1193,12 +1263,15 @@
 
 	/**
 	 * カメラ撮影モーダルを開く。
+	 *
+	 * @param {HTMLElement|null} triggerEl モーダルを開いたトリガー要素。
 	 */
-	function openDialog() {
+	function openDialog( triggerEl ) {
 		if ( dialog.open ) {
 			return;
 		}
 
+		lastCameraTrigger = triggerEl instanceof HTMLElement ? triggerEl : null;
 		hidePhotoZoom();
 		setStatus( '', 'info', false );
 		dialog.showModal();
@@ -1240,7 +1313,7 @@
 
 		if ( openTrigger ) {
 			event.preventDefault();
-			openDialog();
+			openDialog( openTrigger );
 			return;
 		}
 
@@ -1268,12 +1341,18 @@
 		}
 	} );
 
-	// モーダル終了時はカメラ停止・一時データ破棄・returnValue初期化を必ず行う。
+	// モーダル終了時はカメラ停止・一時データ破棄・returnValue初期化・フォーカス復元を必ず行う。
 	dialog.addEventListener( 'close', function () {
 		stopCamera();
 		clearCapturedPreview();
 		setBusy( false );
 		dialog.returnValue = '';
+
+		if ( lastCameraTrigger && lastCameraTrigger.isConnected ) {
+			lastCameraTrigger.focus();
+		}
+
+		lastCameraTrigger = null;
 	} );
 
 	// closedby="any" 非対応ブラウザ向けライトディスミスフォールバック。
